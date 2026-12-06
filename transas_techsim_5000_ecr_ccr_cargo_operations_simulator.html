@@ -1,0 +1,3321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TRANSAS TechSim 5000 (LCHS-01 / LCHS-12) - LCC Tanker Exercise A13.4</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap');
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      font-family: 'Inter', sans-serif;
+      background-color: #1e242b;
+      color: #0f172a;
+    }
+
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Classic TRANSAS TechSim 3D Beveled Panels & Buttons */
+    .bevel-panel {
+      background: #d8dee6;
+      border-top: 2px solid #ffffff;
+      border-left: 2px solid #ffffff;
+      border-right: 2px solid #7b8491;
+      border-bottom: 2px solid #7b8491;
+    }
+
+    .bevel-panel-inset {
+      background: #cbd2dc;
+      border-top: 2px solid #7b8491;
+      border-left: 2px solid #7b8491;
+      border-right: 2px solid #ffffff;
+      border-bottom: 2px solid #ffffff;
+    }
+
+    .btn-3d {
+      border-top: 2px solid rgba(255, 255, 255, 0.78);
+      border-left: 2px solid rgba(255, 255, 255, 0.78);
+      border-right: 2px solid rgba(15, 23, 42, 0.65);
+      border-bottom: 2px solid rgba(15, 23, 42, 0.65);
+      transition: transform 0.06s ease, filter 0.1s ease;
+      cursor: pointer;
+    }
+    .btn-3d:hover {
+      filter: brightness(1.06);
+    }
+    .btn-3d:active {
+      transform: translate(1px, 1px);
+      border-top: 2px solid rgba(15, 23, 42, 0.65);
+      border-left: 2px solid rgba(15, 23, 42, 0.65);
+      border-right: 2px solid rgba(255, 255, 255, 0.78);
+      border-bottom: 2px solid rgba(255, 255, 255, 0.78);
+    }
+
+    .tab-btn {
+      background: #cbd2dc;
+      color: #1e293b;
+      border-top: 2px solid #f8fafc;
+      border-left: 2px solid #f8fafc;
+      border-right: 2px solid #64748b;
+      border-bottom: 2px solid #64748b;
+      font-weight: 800;
+      font-size: 11px;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: #0f172a;
+      color: #38bdf8;
+      border-top: 2px solid #475569;
+      border-left: 2px solid #475569;
+      border-right: 2px solid #94a3b8;
+      border-bottom: 2px solid #38bdf8;
+    }
+
+    /* Animated Directional Piping Flow */
+    @keyframes dashForward {
+      to { stroke-dashoffset: -28; }
+    }
+    @keyframes dashReverse {
+      to { stroke-dashoffset: 28; }
+    }
+    .flow-active {
+      stroke-dasharray: 9 5;
+      animation: dashForward 0.75s linear infinite;
+    }
+    .flow-reverse {
+      stroke-dasharray: 9 5;
+      animation: dashReverse 0.75s linear infinite;
+    }
+
+    /* Alarm Blink */
+    @keyframes alarmFlash {
+      0%, 49% { background-color: #dc2626; color: #ffffff; }
+      50%, 100% { background-color: #7f1d1d; color: #fecaca; }
+    }
+    .alarm-blinking {
+      animation: alarmFlash 0.85s infinite;
+    }
+
+    .valve-node {
+      cursor: pointer;
+    }
+    .valve-node:hover {
+      filter: drop-shadow(0 0 4px rgba(56, 189, 248, 0.95));
+    }
+
+    .led-7seg {
+      background: #14090c;
+      border: 1px solid #3f1d24;
+      box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.85);
+      color: #f43f5e;
+      text-shadow: 0 0 6px rgba(244, 63, 94, 0.65);
+    }
+
+    .mimic-bg {
+      background-color: #d8dee6;
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.22) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.22) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    /* Custom Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #334155;
+      height: 6px;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #f8fafc;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="flex flex-col w-screen h-screen overflow-hidden select-none">
+
+  <!-- ==========================================================================
+       TOP CONSOLE BAR (FIXED 42px)
+       ========================================================================== -->
+  <header class="h-[42px] bg-[#1e242b] border-b-2 border-slate-700 px-2.5 flex items-center justify-between shrink-0 z-30">
+    <!-- Left: Console ID & Clock -->
+    <div class="flex items-center gap-3">
+      <div class="leading-tight">
+        <div class="text-[11px] font-extrabold text-slate-200 tracking-wide">Console <span class="text-cyan-400">LCHS-01 / 12</span></div>
+        <div class="text-[9px] font-semibold text-slate-400">TRANSAS TechSim 5000</div>
+      </div>
+      <div id="sim-clock" class="font-mono-tech text-[17px] font-extrabold text-amber-300 bg-black/70 px-2.5 py-0.5 rounded border border-slate-600 tracking-wider">
+        00:00:00
+      </div>
+      <div class="hidden xl:block leading-tight border-l border-slate-700 pl-2.5">
+        <div class="text-[11px] font-bold text-slate-100">LCC Tanker — Oil &amp; Chemical Operations</div>
+        <div class="text-[9.5px] text-cyan-300 font-semibold">Exercise A13.4: Loading &amp; Discharging (Cold-Ship Start)</div>
+      </div>
+    </div>
+
+    <!-- Center: Live Alarm & Status Banner -->
+    <div id="alarm-banner" onclick="acknowledgeAlarms()" title="Click to Acknowledge Alarm"
+         class="flex-1 mx-3 max-w-xl h-[28px] rounded px-3 flex items-center justify-between bg-slate-900 border border-slate-600 text-[11px] font-mono-tech font-bold text-emerald-400 cursor-pointer truncate">
+      <span id="alarm-text" class="truncate">SYS STATUS: COLD SHIP / DEADSHIP — ENERGIZE MSB &amp; ECR TO BEGIN</span>
+      <span id="alarm-count" class="ml-2 px-1.5 py-0.2 bg-slate-800 text-slate-300 rounded text-[9.5px] shrink-0">ALM: 0</span>
+    </div>
+
+    <!-- Right: Action Buttons -->
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button onclick="openModal('modal-objectives')" class="btn-3d bg-amber-500 text-slate-950 font-extrabold text-[10.5px] px-2.5 py-1 rounded">
+        OBJECTIVES
+      </button>
+      <button onclick="openModal('modal-terminal')" class="btn-3d bg-sky-600 text-white font-extrabold text-[10.5px] px-2.5 py-1 rounded">
+        A13.4 / TERMINAL
+      </button>
+      <button onclick="acknowledgeAlarms()" class="btn-3d bg-slate-600 text-white font-extrabold text-[10.5px] px-2.5 py-1 rounded">
+        ACK
+      </button>
+      <button onclick="triggerEmergencyStop()" class="btn-3d bg-red-700 text-white font-extrabold text-[10.5px] px-2.5 py-1 rounded">
+        EM'CY STOP
+      </button>
+      <button onclick="resetSimulation()" class="btn-3d bg-slate-800 text-amber-300 font-extrabold text-[10.5px] px-2.5 py-1 rounded border border-amber-500/40">
+        RESET
+      </button>
+    </div>
+  </header>
+
+  <!-- ==========================================================================
+       MAIN VIEWPORT CONTAINER (FLEX-1, ZERO PAGE SCROLL)
+       ========================================================================== -->
+  <main class="flex-1 w-full overflow-hidden relative bg-[#cbd2dc]">
+
+    <!-- ========================================================================
+         TAB 1: MSB (MAIN SWITCHBOARD & COLD-SHIP POWER-UP)
+         ======================================================================== -->
+    <section id="view-msb" class="tab-view w-full h-full p-2 mimic-bg flex flex-col gap-2">
+      <div class="bg-slate-800 text-white px-3 py-1 rounded flex items-center justify-between text-[11px] shrink-0">
+        <span class="font-extrabold text-amber-300">MAIN SWITCHBOARD (MSB) &amp; EMERGENCY GENERATOR — COLD-SHIP POWER DISTRIBUTION</span>
+        <span class="font-mono-tech text-cyan-300">440V AC / 60Hz 3-PHASE BUSBARS</span>
+      </div>
+
+      <!-- Top Busbar Telemetry Strip -->
+      <div class="grid grid-cols-5 gap-2 shrink-0">
+        <div class="bevel-panel p-2 rounded flex flex-col items-center">
+          <span class="text-[9.5px] font-extrabold text-slate-600">EMERGENCY BUS (440V)</span>
+          <span id="msb-emcy-volt" class="font-mono-tech text-[18px] font-extrabold text-red-600">0 V</span>
+          <span id="msb-emcy-hz" class="font-mono-tech text-[10px] text-slate-700">0.0 Hz</span>
+        </div>
+        <div class="bevel-panel p-2 rounded flex flex-col items-center">
+          <span class="text-[9.5px] font-extrabold text-slate-600">MAIN BUS A (440V)</span>
+          <span id="msb-main-volt" class="font-mono-tech text-[18px] font-extrabold text-red-600">0 V</span>
+          <span id="msb-main-hz" class="font-mono-tech text-[10px] text-slate-700">0.0 Hz</span>
+        </div>
+        <div class="bevel-panel p-2 rounded flex flex-col items-center">
+          <span class="text-[9.5px] font-extrabold text-slate-600">TOTAL LOAD (kW)</span>
+          <span id="msb-total-kw" class="font-mono-tech text-[18px] font-extrabold text-slate-900">0 kW</span>
+          <span id="msb-load-pct" class="font-mono-tech text-[10px] text-slate-700">0% CAPACITY</span>
+        </div>
+        <div class="bevel-panel p-2 rounded flex flex-col items-center">
+          <span class="text-[9.5px] font-extrabold text-slate-600">440V/24V DC CHARGER</span>
+          <span id="msb-dc-volt" class="font-mono-tech text-[18px] font-extrabold text-amber-600">24.0 V</span>
+          <span class="font-mono-tech text-[10px] text-slate-700">BATTERY BACKUP</span>
+        </div>
+        <div class="bevel-panel p-2 rounded flex flex-col items-center justify-center">
+          <span class="text-[9.5px] font-extrabold text-slate-600 mb-1">BUS TIE BREAKER</span>
+          <button id="btn-msb-bustie" onclick="toggleMsbBusTie()" class="btn-3d w-full py-1.5 rounded bg-red-700 text-white font-extrabold text-[11px]">
+            OPEN (ISOLATED)
+          </button>
+        </div>
+      </div>
+
+      <!-- Middle Generators Grid -->
+      <div class="grid grid-cols-3 gap-2.5 flex-1 min-h-0">
+        <!-- Emergency Diesel Generator -->
+        <div class="bevel-panel p-2.5 rounded flex flex-col justify-between">
+          <div>
+            <div class="bg-amber-700 text-white px-2.5 py-1 rounded font-extrabold text-[11px] flex justify-between">
+              <span>EMERGENCY DIESEL GEN (EDG)</span>
+              <span id="edg-status" class="font-mono-tech">STOPPED</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 mt-2 bg-slate-900 text-white p-2 rounded font-mono-tech text-[11px]">
+              <div>VOLT: <span id="edg-volt" class="text-cyan-400 font-bold">0 V</span></div>
+              <div>FREQ: <span id="edg-hz" class="text-cyan-400 font-bold">0.0 Hz</span></div>
+              <div>RPM: <span id="edg-rpm" class="text-emerald-400 font-bold">0</span></div>
+              <div>LOAD: <span id="edg-kw" class="text-amber-400 font-bold">0 kW</span></div>
+            </div>
+            <p class="text-[10px] text-slate-700 mt-2 leading-snug">
+              <strong>Cold-Ship Step 1:</strong> Start the EDG and close its ACB to supply initial 440V starting air &amp; fuel oil booster power to Main Diesel Generators.
+            </p>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 pt-2 border-t border-slate-400">
+            <button onclick="controlGen('edg', 'start')" class="btn-3d bg-emerald-700 text-white font-extrabold text-[11px] py-2 rounded">START</button>
+            <button onclick="controlGen('edg', 'stop')" class="btn-3d bg-red-700 text-white font-extrabold text-[11px] py-2 rounded">STOP</button>
+            <button id="btn-edg-acb" onclick="controlGen('edg', 'acb')" class="btn-3d bg-slate-700 text-white font-extrabold text-[10.5px] py-2 rounded">ACB OPEN</button>
+          </div>
+        </div>
+
+        <!-- Diesel Generator No. 1 -->
+        <div class="bevel-panel p-2.5 rounded flex flex-col justify-between">
+          <div>
+            <div class="bg-slate-800 text-white px-2.5 py-1 rounded font-extrabold text-[11px] flex justify-between">
+              <span>AUX DIESEL GENERATOR NO. 1</span>
+              <span id="dg1-status" class="font-mono-tech">STOPPED</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 mt-2 bg-slate-900 text-white p-2 rounded font-mono-tech text-[11px]">
+              <div>VOLT: <span id="dg1-volt" class="text-cyan-400 font-bold">0 V</span></div>
+              <div>FREQ: <span id="dg1-hz" class="text-cyan-400 font-bold">0.0 Hz</span></div>
+              <div>RPM: <span id="dg1-rpm" class="text-emerald-400 font-bold">0</span></div>
+              <div>LOAD: <span id="dg1-kw" class="text-amber-400 font-bold">0 kW</span></div>
+            </div>
+            <p class="text-[10px] text-slate-700 mt-2 leading-snug">
+              <strong>Cold-Ship Step 2:</strong> Requires Emergency Bus (440V) energized first. Start DG1 and close ACB to energize Main Switchboard 440V Busbars.
+            </p>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 pt-2 border-t border-slate-400">
+            <button onclick="controlGen('dg1', 'start')" class="btn-3d bg-emerald-700 text-white font-extrabold text-[11px] py-2 rounded">START</button>
+            <button onclick="controlGen('dg1', 'stop')" class="btn-3d bg-red-700 text-white font-extrabold text-[11px] py-2 rounded">STOP</button>
+            <button id="btn-dg1-acb" onclick="controlGen('dg1', 'acb')" class="btn-3d bg-slate-700 text-white font-extrabold text-[10.5px] py-2 rounded">ACB OPEN</button>
+          </div>
+        </div>
+
+        <!-- Diesel Generator No. 2 -->
+        <div class="bevel-panel p-2.5 rounded flex flex-col justify-between">
+          <div>
+            <div class="bg-slate-800 text-white px-2.5 py-1 rounded font-extrabold text-[11px] flex justify-between">
+              <span>AUX DIESEL GENERATOR NO. 2</span>
+              <span id="dg2-status" class="font-mono-tech">STOPPED</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 mt-2 bg-slate-900 text-white p-2 rounded font-mono-tech text-[11px]">
+              <div>VOLT: <span id="dg2-volt" class="text-cyan-400 font-bold">0 V</span></div>
+              <div>FREQ: <span id="dg2-hz" class="text-cyan-400 font-bold">0.0 Hz</span></div>
+              <div>RPM: <span id="dg2-rpm" class="text-emerald-400 font-bold">0</span></div>
+              <div>LOAD: <span id="dg2-kw" class="text-amber-400 font-bold">0 kW</span></div>
+            </div>
+            <p class="text-[10px] text-slate-700 mt-2 leading-snug">
+              <strong>Parallel Operation:</strong> Bring DG2 online in parallel with DG1 before starting high-load Ballast Pumps, IGS Blowers, and Hydraulic Packs.
+            </p>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 pt-2 border-t border-slate-400">
+            <button onclick="controlGen('dg2', 'start')" class="btn-3d bg-emerald-700 text-white font-extrabold text-[11px] py-2 rounded">START</button>
+            <button onclick="controlGen('dg2', 'stop')" class="btn-3d bg-red-700 text-white font-extrabold text-[11px] py-2 rounded">STOP</button>
+            <button id="btn-dg2-acb" onclick="controlGen('dg2', 'acb')" class="btn-3d bg-slate-700 text-white font-extrabold text-[10.5px] py-2 rounded">ACB OPEN</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom 440V Feeder Breakers -->
+      <div class="bevel-panel p-2 rounded shrink-0">
+        <div class="text-[10px] font-extrabold text-slate-700 mb-1.5 uppercase">440V MAIN BUS DISTRIBUTION FEEDER BREAKERS (CLICK TO CLOSE / TRIP)</div>
+        <div class="grid grid-cols-4 gap-2">
+          <button id="fdr-ecr" onclick="toggleFeeder('fdrEcr')" class="btn-3d py-2 px-2 rounded bg-red-800 text-white font-extrabold text-[10.5px] flex justify-between items-center">
+            <span>FDR 1: ECR AUX / SW / HYD</span><span class="font-mono-tech">OFF</span>
+          </button>
+          <button id="fdr-igs" onclick="toggleFeeder('fdrIgs')" class="btn-3d py-2 px-2 rounded bg-red-800 text-white font-extrabold text-[10.5px] flex justify-between items-center">
+            <span>FDR 2: INERT GAS SYSTEM</span><span class="font-mono-tech">OFF</span>
+          </button>
+          <button id="fdr-cargo" onclick="toggleFeeder('fdrCargo')" class="btn-3d py-2 px-2 rounded bg-red-800 text-white font-extrabold text-[10.5px] flex justify-between items-center">
+            <span>FDR 3: CARGO PUMPS &amp; RC VLV</span><span class="font-mono-tech">OFF</span>
+          </button>
+          <button id="fdr-ballast" onclick="toggleFeeder('fdrBallast')" class="btn-3d py-2 px-2 rounded bg-red-800 text-white font-extrabold text-[10.5px] flex justify-between items-center">
+            <span>FDR 4: BALLAST &amp; DECK MACH</span><span class="font-mono-tech">OFF</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         TAB 2: ECR (ENGINE CONTROL ROOM: BOILERS, SW COOLING & HYDRAULICS)
+         ======================================================================== -->
+    <section id="view-ecr" class="tab-view hidden w-full h-full p-2 mimic-bg flex flex-col gap-2">
+      <div class="bg-slate-800 text-white px-3 py-1 rounded flex items-center justify-between text-[11px] shrink-0">
+        <span class="font-extrabold text-amber-300">ENGINE CONTROL ROOM (ECR) — AUXILIARY BOILERS, SEA WATER COOLING &amp; VALVE HYDRAULICS</span>
+        <span class="font-mono-tech text-cyan-300">STEAM &ge; 10.0 BAR FOR COP TURBINES | HYD &ge; 100 BAR FOR RC VALVES</span>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2.5 flex-1 min-h-0">
+        <!-- Column 1: Auxiliary Steam Boilers 1 & 2 -->
+        <div class="bevel-panel p-2.5 rounded flex flex-col justify-between">
+          <div>
+            <div class="bg-slate-800 text-white px-2.5 py-1 rounded font-extrabold text-[11px] flex justify-between">
+              <span>AUXILIARY STEAM BOILERS</span>
+              <span id="ecr-steam-press" class="font-mono-tech text-amber-300">0.0 bar</span>
+            </div>
+
+            <!-- Boiler 1 -->
+            <div class="bevel-panel-inset p-2 rounded mt-2">
+              <div class="flex justify-between items-center text-[11px] font-extrabold">
+                <span>AUX BOILER NO. 1</span>
+                <span id="b1-state" class="font-mono-tech px-1.5 py-0.5 rounded bg-slate-700 text-slate-200 text-[10px]">COLD / OFF</span>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5 mt-1.5 text-[10px] font-mono-tech">
+                <div class="bg-slate-900 text-cyan-300 p-1 rounded">DRUM: <span id="b1-press">0.0</span> bar</div>
+                <div class="bg-slate-900 text-amber-300 p-1 rounded">FLUE O₂: <span id="b1-o2">20.9</span>%</div>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5 mt-2">
+                <button onclick="controlBoiler(1, true)" class="btn-3d bg-emerald-700 text-white font-extrabold text-[10.5px] py-1.5 rounded">IGNITE BOILER 1</button>
+                <button onclick="controlBoiler(1, false)" class="btn-3d bg-red-700 text-white font-extrabold text-[10.5px] py-1.5 rounded">STOP BOILER 1</button>
+              </div>
+            </div>
+
+            <!-- Boiler 2 -->
+            <div class="bevel-panel-inset p-2 rounded mt-2">
+              <div class="flex justify-between items-center text-[11px] font-extrabold">
+                <span>AUX BOILER NO. 2</span>
+                <span id="b2-state" class="font-mono-tech px-1.5 py-0.5 rounded bg-slate-700 text-slate-200 text-[10px]">COLD / OFF</span>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5 mt-1.5 text-[10px] font-mono-tech">
+                <div class="bg-slate-900 text-cyan-300 p-1 rounded">DRUM: <span id="b2-press">0.0</span> bar</div>
+                <div class="bg-slate-900 text-amber-300 p-1 rounded">FLUE O₂: <span id="b2-o2">20.9</span>%</div>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5 mt-2">
+                <button onclick="controlBoiler(2, true)" class="btn-3d bg-emerald-700 text-white font-extrabold text-[10.5px] py-1.5 rounded">IGNITE BOILER 2</button>
+                <button onclick="controlBoiler(2, false)" class="btn-3d bg-red-700 text-white font-extrabold text-[10.5px] py-1.5 rounded">STOP BOILER 2</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-slate-900 text-slate-200 p-2 rounded text-[10px] font-mono-tech flex justify-between">
+            <span>MAIN STEAM LINE:</span>
+            <span id="ecr-steam-ready" class="text-red-400 font-bold">NOT READY (&lt;10 bar)</span>
+          </div>
+        </div>
+
+        <!-- Column 2: Main Sea Water Cooling & Vacuum Condenser -->
+        <div class="bevel-panel p-2.5 rounded flex flex-col justify-between">
+          <div>
+            <div class="bg-slate-800 text-white px-2.5 py-1 rounded font-extrabold text-[11px] flex justify-between">
+              <span>SEA WATER COOLING &amp; CONDENSER</span>
+              <span id="ecr-sw-press" class="font-mono-tech text-cyan-300">0.0 bar</span>
+            </div>
+
+            <div class="bevel-panel-inset p-2 rounded mt-2">
+              <div class="flex justify-between items-center text-[11px] font-extrabold">
+                <span>MAIN SW COOLING PUMP NO. 1</span>
+                <span id="swp1-state" class="font-mono-tech text-[10px] text-slate-600">STOPPED</span>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5 mt-1.5">
+                <button onclick="controlEcrPump('swp1', true)" class="btn-3d bg-emerald-700 text-white font-extrabold text-[10.5px] py-1.5 rounded">START SWP 1</button>
+                <button onclick="controlEcrPump('swp1', false)" class="btn-3d bg-red-700 text-white font-extrabold text-[10.5px] py-1.5 rounded">STOP SWP 1</button>
+              </div>
+            </div>
+
+            <div class="bevel-panel-inset p-2 rounded mt-2">
+              <div class="flex justify-between items-center text-[11px] font-extrabold">
+                <span>MAIN SW COOLING PUMP NO. 2</span>
+                <span id="swp2-state" class="font-mono-tech text-[10px] text-slate-600">STOPPED</span>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5 mt-1.5">
+                <button onclick="controlEcrPump('swp2', true)" class="btn-3d bg-emerald-700 text-white font-extrabold text-[10.5px] py-1.5 rounded">START SWP 2</button>
+                <button onclick="controlEcrPump('swp2', false)" class="btn-3d bg-red-700 text-white font-extrabold text-[10.5px] py-1.5 rounded">STOP SWP 2</button>
+              </div>
+            </div>
+
+            <div class="bevel-panel-inset p-2 rounded mt-2">
+              <div class="flex justify-between items-center text-[11px] font-extrabold">
+                <span>PUMP ROOM EXTRACTION FAN</span>
+                <span id="prfan-state" class="font-mono-tech text-[10px] text-slate-600">STOPPED</span>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5 mt-1.5">
+                <button onclick="controlEcrPump('prFan', true)" class="btn-3d bg-emerald-700 text-white font-extrabold text-[10.5px] py-1.5 rounded">START FAN</button>
+                <button onclick="controlEcrPump('prFan', false)" class="btn-3d bg-red-700 text-white font-extrabold text-[10.5px] py-1.5 rounded">STOP FAN</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-slate-900 text-slate-200 p-2 rounded text-[10px] font-mono-tech flex justify-between">
+            <span>SCRUBBER / CONDENSER SW:</span>
+            <span id="ecr-sw-ready" class="text-red-400 font-bold">NO FLOW (0.0 bar)</span>
+          </div>
+        </div>
+
+        <!-- Column 3: Cargo & Ballast Hydraulic Power Packs -->
+        <div class="bevel-panel p-2.5 rounded flex flex-col justify-between">
+          <div>
+            <div class="bg-slate-800 text-white px-2.5 py-1 rounded font-extrabold text-[11px] flex justify-between">
+              <span>VALVE HYDRAULIC POWER PACKS</span>
+              <span id="ecr-hyd-press" class="font-mono-tech text-emerald-300">0 bar</span>
+            </div>
+
+            <div class="bevel-panel-inset p-2 rounded mt-2">
+              <div class="flex justify-between items-center text-[11px] font-extrabold">
+                <span>HYDRAULIC POWER PUMP NO. 1</span>
+                <span id="hyd1-state" class="font-mono-tech text-[10px] text-slate-600">STOPPED</span>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5 mt-1.5">
+                <button onclick="controlEcrPump('hyd1', true)" class="btn-3d bg-emerald-700 text-white font-extrabold text-[10.5px] py-1.5 rounded">START HYD 1</button>
+                <button onclick="controlEcrPump('hyd1', false)" class="btn-3d bg-red-700 text-white font-extrabold text-[10.5px] py-1.5 rounded">STOP HYD 1</button>
+              </div>
+            </div>
+
+            <div class="bevel-panel-inset p-2 rounded mt-2">
+              <div class="flex justify-between items-center text-[11px] font-extrabold">
+                <span>HYDRAULIC POWER PUMP NO. 2</span>
+                <span id="hyd2-state" class="font-mono-tech text-[10px] text-slate-600">STOPPED</span>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5 mt-1.5">
+                <button onclick="controlEcrPump('hyd2', true)" class="btn-3d bg-emerald-700 text-white font-extrabold text-[10.5px] py-1.5 rounded">START HYD 2</button>
+                <button onclick="controlEcrPump('hyd2', false)" class="btn-3d bg-red-700 text-white font-extrabold text-[10.5px] py-1.5 rounded">STOP HYD 2</button>
+              </div>
+            </div>
+
+            <div class="mt-2 p-2 bg-slate-200 border border-slate-400 rounded text-[10px] text-slate-800 leading-snug">
+              <strong>Interlock Note:</strong> At least one Hydraulic Power Pump must run (&ge; 100 bar) to actuate 3D-beveled Remote Control (RC) cargo and ballast valves.
+            </div>
+          </div>
+
+          <div class="bg-slate-900 text-slate-200 p-2 rounded text-[10px] font-mono-tech flex justify-between">
+            <span>RC VALVE ACTUATION:</span>
+            <span id="ecr-hyd-ready" class="text-red-400 font-bold">LOCKED (0 bar)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         TAB 3: CCR: PUMPS (NO.1, NO.2, NO.3 CARGO OIL PUMP TURBINE CONSOLE)
+         ======================================================================== -->
+    <section id="view-ccr-pumps" class="tab-view hidden w-full h-full p-2 mimic-bg flex flex-col">
+      <!-- Top Console Header Bar -->
+      <div class="bg-[#18202c] text-white px-3 py-1.5 rounded flex items-center justify-between mb-1.5 shrink-0 border border-slate-700">
+        <span class="font-extrabold text-[12px] tracking-wide text-cyan-400">
+          CARGO OIL PUMP TURBINE CONTROL CONSOLE (NO.1, NO.2, NO.3 CARGO OIL PUMPS)
+        </span>
+        <div class="flex items-center gap-2">
+          <span id="cop-interlock-msg" class="font-mono-tech text-[10px] px-2 py-0.5 rounded bg-slate-800 text-amber-300">
+            PREREQ: MSB FDR 3 + ECR STEAM &ge; 10 BAR
+          </span>
+          <button onclick="switchTab('sys-pumproom')" class="btn-3d bg-slate-700 text-slate-100 font-extrabold text-[10px] px-2.5 py-1 rounded">
+            &#9664; [F3] PUMP ROOM MIMIC
+          </button>
+          <button onclick="switchTab('valves-f5')" class="btn-3d bg-amber-600 text-white font-extrabold text-[10px] px-2.5 py-1 rounded">
+            [F5] MODULATING VALVES &#9654;
+          </button>
+        </div>
+      </div>
+
+      <!-- 3-Column Cargo Oil Pump Turbine Panels (Built Once, Updated In-Place) -->
+      <div id="cop-console-grid" class="grid grid-cols-3 gap-2.5 flex-1 min-h-0"></div>
+    </section>
+
+    <!-- ========================================================================
+         TAB 4: CCR: IGS (INERT GAS SYSTEM CONTROL PANEL)
+         ======================================================================== -->
+    <section id="view-ccr-igs" class="tab-view hidden w-full h-full p-1.5 mimic-bg flex gap-2">
+      <!-- Left 68%: Header Meters + Interactive Schematic -->
+      <div class="w-[68%] h-full flex flex-col gap-1.5">
+        <!-- Top Instrumentation Strip -->
+        <div class="h-[88px] bevel-panel p-1.5 rounded grid grid-cols-12 gap-1.5 shrink-0">
+          <div class="col-span-3 flex flex-col justify-between">
+            <div>
+              <div class="text-[11px] font-extrabold text-slate-900 leading-tight">INERT GAS SYSTEM CONTROL PANEL</div>
+              <div class="text-[8.5px] text-slate-600 leading-tight mt-0.5">Click any valve, blower, burner, or SELECT button below.</div>
+            </div>
+            <div class="flex items-center gap-1">
+              <span id="igs-sys-badge" class="px-1.5 py-0.5 rounded bg-slate-900 text-slate-300 font-mono-tech text-[9px] font-bold">
+                &#9675; SYSTEM STANDBY
+              </span>
+              <span id="igs-top-o2" class="px-1.5 py-0.5 rounded bg-white border border-slate-400 font-mono-tech text-[9.5px] font-extrabold text-slate-900">
+                O₂: 20.9%
+              </span>
+            </div>
+          </div>
+
+          <!-- PI-220 Gauge -->
+          <div class="col-span-3 bevel-panel-inset rounded p-1 flex flex-col items-center justify-between bg-slate-200">
+            <div class="text-[8.5px] font-extrabold text-slate-800 text-center leading-none">PI-220 INERT GAS PRESSURE, kPa</div>
+            <svg viewBox="0 0 110 54" class="w-full h-[46px]">
+              <path d="M 18 46 A 38 38 0 0 1 92 46" fill="none" stroke="#334155" stroke-width="2"/>
+              <text x="16" y="42" font-size="7" font-weight="bold">0</text>
+              <text x="51" y="13" font-size="7" font-weight="bold">15</text>
+              <text x="86" y="42" font-size="7" font-weight="bold">30</text>
+              <g id="needle-pi220" transform="rotate(-65 55 46)">
+                <line x1="55" y1="46" x2="55" y2="14" stroke="#dc2626" stroke-width="2"/>
+              </g>
+              <circle cx="55" cy="46" r="3" fill="#0f172a"/>
+              <rect x="64" y="34" width="32" height="13" fill="#cbd5e1" stroke="#475569"/>
+              <text id="val-pi220" x="80" y="43.5" text-anchor="middle" font-size="8" font-family="monospace" font-weight="bold">0.0</text>
+            </svg>
+          </div>
+
+          <!-- TI-188 Gauge -->
+          <div class="col-span-3 bevel-panel-inset rounded p-1 flex flex-col items-center justify-between bg-slate-200">
+            <div class="text-[8.5px] font-extrabold text-slate-800 text-center leading-none">TI-188 I.G. TEMPERATURE, degC</div>
+            <svg viewBox="0 0 110 54" class="w-full h-[46px]">
+              <path d="M 18 46 A 38 38 0 0 1 92 46" fill="none" stroke="#334155" stroke-width="2"/>
+              <text x="16" y="42" font-size="7" font-weight="bold">0</text>
+              <text x="51" y="13" font-size="7" font-weight="bold">50</text>
+              <text x="84" y="42" font-size="7" font-weight="bold">100</text>
+              <g id="needle-ti188" transform="rotate(-35 55 46)">
+                <line x1="55" y1="46" x2="55" y2="14" stroke="#dc2626" stroke-width="2"/>
+              </g>
+              <circle cx="55" cy="46" r="3" fill="#0f172a"/>
+              <rect x="64" y="34" width="32" height="13" fill="#cbd5e1" stroke="#475569"/>
+              <text id="val-ti188" x="80" y="43.5" text-anchor="middle" font-size="8" font-family="monospace" font-weight="bold">24</text>
+            </svg>
+          </div>
+
+          <!-- INDICATE Legend -->
+          <div class="col-span-3 bevel-panel-inset rounded p-1 bg-slate-200 text-[7.5px] font-mono-tech leading-tight flex flex-col justify-center">
+            <div class="font-extrabold text-center border-b border-slate-400 mb-0.5">INDICATE</div>
+            <div><b>h</b> - LAMP / LED &nbsp; <b>s</b> - PUSH BUTTON</div>
+            <div><b>AAh/l</b> - OXYGEN CONTENT HIGH/LOW</div>
+            <div><b>LAh/l</b> - LEVEL ALARM HIGH / LOW</div>
+            <div><b>PAh/l</b> - PRESS ALARM &nbsp; <b>BA</b> - FLAME FAIL</div>
+          </div>
+        </div>
+
+        <!-- Main Interactive Schematic Canvas -->
+        <div class="flex-1 w-full bevel-panel-inset rounded p-1 bg-[#cbd2dc] overflow-hidden">
+          <svg id="svg-igs-panel" viewBox="0 0 820 455" class="w-full h-full"></svg>
+        </div>
+      </div>
+
+      <!-- Right 32%: Control Matrix, Water Wash, DWS Pumps & 5 Digital/Analog Meters -->
+      <div class="w-[32%] h-full bevel-panel p-1.5 rounded flex flex-col justify-between gap-1">
+        <!-- 4-Column Push Button Matrix -->
+        <div class="grid grid-cols-4 gap-1 text-center">
+          <div class="flex flex-col gap-1">
+            <div class="text-[8px] font-extrabold text-slate-800 leading-tight h-[18px] flex items-center justify-center">TOPPING UP GENERATOR</div>
+            <div id="lamp-tug-run" class="py-1.5 rounded bg-emerald-950 text-emerald-500 font-extrabold text-[9.5px] border border-slate-600">RUN</div>
+            <button id="btn-tug-mode" onclick="toggleIgsButton('tugMode')" class="btn-3d py-1 rounded bg-slate-700 text-white font-extrabold text-[8px] leading-tight">SELECT<br>TUG MODE</button>
+            <button id="btn-tug-auto" onclick="toggleIgsButton('tugAuto')" class="btn-3d py-1 rounded bg-slate-700 text-white font-extrabold text-[8px] leading-tight">START<br>TUG AUTO</button>
+            <button id="btn-tug-local" onclick="toggleIgsButton('tugLocal')" class="btn-3d py-1 rounded bg-slate-700 text-white font-extrabold text-[8px] leading-tight">LOCAL<br>TUG START</button>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <div class="text-[8px] font-extrabold text-slate-800 leading-tight h-[18px] flex items-center justify-center">FLUE GAS SYSTEM</div>
+            <div id="lamp-fg-ready" class="py-1 rounded bg-emerald-950 text-emerald-500 font-extrabold text-[8px] leading-tight border border-slate-600">FLUE GAS<br>READY</div>
+            <button id="btn-fg-start" onclick="toggleIgsButton('fgStart')" class="btn-3d py-1.5 rounded bg-emerald-900 text-emerald-200 font-extrabold text-[8px] leading-tight">FLUE GAS<br>START</button>
+            <div class="text-[7px] font-extrabold text-slate-700 leading-none mt-0.5">CAPACITY SET</div>
+            <div class="grid grid-cols-2 gap-0.5">
+              <button onclick="adjustIgsSetpoint('capacitySet', 5)" class="btn-3d bg-sky-700 text-white font-extrabold text-[9px] py-1 rounded">&#9650;</button>
+              <button onclick="adjustIgsSetpoint('capacitySet', -5)" class="btn-3d bg-sky-700 text-white font-extrabold text-[9px] py-1 rounded">&#9660;</button>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <div class="text-[8px] font-extrabold text-slate-800 leading-tight h-[18px] flex items-center justify-center">GAS FREEING</div>
+            <div id="lamp-air-ready" class="py-1 rounded bg-emerald-950 text-emerald-500 font-extrabold text-[8px] leading-tight border border-slate-600">AIR FAN<br>READY</div>
+            <button id="btn-air-start" onclick="toggleIgsButton('airVentStart')" class="btn-3d py-1.5 rounded bg-emerald-900 text-emerald-200 font-extrabold text-[8px] leading-tight">AIR VENT<br>START</button>
+            <div class="text-[7px] font-extrabold text-slate-700 leading-none mt-0.5">DECK PRESS SET</div>
+            <div class="grid grid-cols-2 gap-0.5">
+              <button onclick="adjustIgsSetpoint('deckPressSet', 1)" class="btn-3d bg-sky-700 text-white font-extrabold text-[9px] py-1 rounded">&#9650;</button>
+              <button onclick="adjustIgsSetpoint('deckPressSet', -1)" class="btn-3d bg-sky-700 text-white font-extrabold text-[9px] py-1 rounded">&#9660;</button>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <div class="text-[8px] font-extrabold text-slate-800 leading-tight h-[18px] flex items-center justify-center">COMMON</div>
+            <button onclick="acknowledgeAlarms()" class="btn-3d py-1 rounded bg-slate-700 text-white font-extrabold text-[8px] leading-tight">ALARM<br>RESET</button>
+            <button onclick="stopIgsAll()" class="btn-3d py-2 rounded bg-red-800 text-white font-extrabold text-[9px]">STOP</button>
+            <button onclick="triggerEmergencyStop()" class="btn-3d py-1.5 rounded bg-red-700 text-white font-extrabold text-[8px] leading-tight">EM'CY<br>STOP</button>
+          </div>
+        </div>
+
+        <!-- Remote Water Wash -->
+        <div class="bevel-panel-inset p-1 rounded">
+          <div class="text-[8px] font-extrabold text-center text-slate-800">REMOTE WATER WASH I.G. BLOWER</div>
+          <div class="grid grid-cols-2 gap-1 mt-0.5">
+            <button id="btn-wash-1" onclick="toggleIgsWash(1)" class="btn-3d py-1 rounded bg-slate-800 text-white font-extrabold text-[8.5px]">BLOWER 1</button>
+            <button id="btn-wash-2" onclick="toggleIgsWash(2)" class="btn-3d py-1 rounded bg-slate-800 text-white font-extrabold text-[8.5px]">BLOWER 2</button>
+          </div>
+        </div>
+
+        <!-- Deck Water Seal Pump 1 -->
+        <div class="bevel-panel-inset p-1 rounded">
+          <div class="text-[8px] font-extrabold text-center text-slate-800">DECK WATER SEAL WATER PUMP 1</div>
+          <div class="grid grid-cols-5 gap-1 items-center mt-0.5">
+            <button onclick="controlDwsPump(1, true)" class="btn-3d py-1 rounded bg-emerald-800 text-white font-extrabold text-[8px] leading-tight">PUMP<br>START</button>
+            <button onclick="controlDwsPump(1, false)" class="btn-3d py-1 rounded bg-red-800 text-white font-extrabold text-[8px]">STOP</button>
+            <button id="btn-dws1-mode" onclick="toggleDwsAuto(1)" class="btn-3d py-1 rounded bg-slate-200 text-slate-900 font-extrabold text-[7.5px] leading-tight">MANU<br>OFF</button>
+            <div id="lamp-dws1-run" class="py-1 rounded bg-emerald-950 text-emerald-500 text-center font-extrabold text-[8px]">RUN</div>
+            <div id="lamp-dws1-stby" class="py-1 rounded bg-blue-950 text-blue-400 text-center font-extrabold text-[7.5px] leading-tight">STAND<br>BY</div>
+          </div>
+        </div>
+
+        <!-- Deck Water Seal Pump 2 -->
+        <div class="bevel-panel-inset p-1 rounded">
+          <div class="text-[8px] font-extrabold text-center text-slate-800">DECK WATER SEAL WATER PUMP 2</div>
+          <div class="grid grid-cols-5 gap-1 items-center mt-0.5">
+            <button onclick="controlDwsPump(2, true)" class="btn-3d py-1 rounded bg-emerald-800 text-white font-extrabold text-[8px] leading-tight">PUMP<br>START</button>
+            <button onclick="controlDwsPump(2, false)" class="btn-3d py-1 rounded bg-red-800 text-white font-extrabold text-[8px]">STOP</button>
+            <button id="btn-dws2-mode" onclick="toggleDwsAuto(2)" class="btn-3d py-1 rounded bg-slate-200 text-slate-900 font-extrabold text-[7.5px] leading-tight">MANU<br>OFF</button>
+            <div id="lamp-dws2-run" class="py-1 rounded bg-emerald-950 text-emerald-500 text-center font-extrabold text-[8px]">RUN</div>
+            <div id="lamp-dws2-stby" class="py-1 rounded bg-blue-950 text-blue-400 text-center font-extrabold text-[7.5px] leading-tight">STAND<br>BY</div>
+          </div>
+        </div>
+
+        <!-- Bottom 5 Dark Instrument Pods -->
+        <div class="grid grid-cols-2 gap-1">
+          <div class="bg-[#1e242b] text-white p-1.5 rounded border border-slate-600 flex flex-col items-center">
+            <div class="w-full flex justify-between text-[7.5px] font-mono-tech text-slate-400"><span>FIC-201</span><span class="text-emerald-400">NORM</span></div>
+            <div id="pod-cap-val" class="font-mono-tech text-[13px] font-extrabold text-cyan-300 my-0.5">0.0 %</div>
+            <div class="text-[7.5px] font-bold text-slate-300">CAPACITY SET POINT</div>
+          </div>
+          <div class="bg-[#1e242b] text-white p-1.5 rounded border border-slate-600 flex flex-col items-center">
+            <div class="w-full flex justify-between text-[7.5px] font-mono-tech text-slate-400"><span>PIC-202</span><span class="text-emerald-400">NORM</span></div>
+            <div id="pod-dpset-val" class="font-mono-tech text-[13px] font-extrabold text-cyan-300 my-0.5">0.0 kPa</div>
+            <div class="text-[7.5px] font-bold text-slate-300">DECK PRESSURE SET POINT</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1">
+          <div class="bg-[#1e242b] text-white p-1 rounded border border-slate-600 flex flex-col items-center">
+            <div class="w-full flex justify-between text-[7px] font-mono-tech text-slate-400"><span>O2-203</span><span id="pod-o2-tag" class="text-red-400">HIGH</span></div>
+            <div id="pod-o2-val" class="font-mono-tech text-[12px] font-extrabold text-rose-400 my-0.5">20.9 %</div>
+            <div class="text-[7px] font-bold text-slate-300 text-center">O2 - CONTENT</div>
+          </div>
+          <div class="bg-[#1e242b] text-white p-1 rounded border border-slate-600 flex flex-col items-center">
+            <div class="w-full flex justify-between text-[7px] font-mono-tech text-slate-400"><span>PI-204</span><span class="text-emerald-400">NORM</span></div>
+            <div id="pod-main-val" class="font-mono-tech text-[12px] font-extrabold text-cyan-300 my-0.5">0.0 kPa</div>
+            <div class="text-[7px] font-bold text-slate-300 text-center">DECK MAIN LINE</div>
+          </div>
+          <div class="bg-[#1e242b] text-white p-1 rounded border border-slate-600 flex flex-col items-center">
+            <div class="w-full flex justify-between text-[7px] font-mono-tech text-slate-400"><span>PI-205</span><span class="text-emerald-400">NORM</span></div>
+            <div id="pod-sec-val" class="font-mono-tech text-[12px] font-extrabold text-cyan-300 my-0.5">0.0 kPa</div>
+            <div class="text-[7px] font-bold text-slate-300 text-center">DECK SEC LINE</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         TAB 5: SYS: PUMP ROOM [F3] (ORTHOGONAL COLOR-POINT SCHEMATIC)
+         ======================================================================== -->
+    <section id="view-sys-pumproom" class="tab-view hidden w-full h-full p-1.5 mimic-bg flex flex-col">
+      <div class="flex items-center justify-between px-2.5 py-1 bg-slate-800 text-white rounded text-[11px] mb-1 shrink-0">
+        <span class="font-extrabold tracking-wide text-amber-300">PUMP ROOM MIMIC [F3] — CLICK RC VALVES TO TOGGLE, HANDWHEELS TO THROTTLE, PUMPS TO OPEN CCR</span>
+        <span class="font-mono-tech text-cyan-300">COLOR POINTS: RED (1) | YELLOW (2) | GREEN (3) &harr; TANKS &amp; MANIFOLDS</span>
+      </div>
+      <div class="flex-1 w-full h-full overflow-hidden bevel-panel-inset rounded bg-[#e5e7eb]">
+        <svg id="svg-pumproom" viewBox="0 0 1160 540" class="w-full h-full"></svg>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         TAB 6: SYS: IG GEN (INERT GAS GENERATION SCHEMATIC)
+         ======================================================================== -->
+    <section id="view-sys-iggen" class="tab-view hidden w-full h-full p-1.5 mimic-bg flex flex-col">
+      <div class="flex items-center justify-between px-2.5 py-1 bg-slate-800 text-white rounded text-[11px] mb-1 shrink-0">
+        <span class="font-extrabold tracking-wide text-amber-300">INERT GAS GENERATION MIMIC — FLUE GAS SCRUBBER, BLOWERS B1/B2, IGG &amp; DECK WATER SEAL</span>
+        <span class="font-mono-tech text-cyan-300">SYNCHRONIZED WITH CCR: IGS CONTROL PANEL</span>
+      </div>
+      <div class="flex-1 w-full h-full overflow-hidden bevel-panel-inset rounded bg-[#e5e7eb]">
+        <svg id="svg-iggen" viewBox="0 0 1160 530" class="w-full h-full"></svg>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         TAB 7: SYS: IG DIST (INERT GAS DECK DISTRIBUTION HULL PLAN)
+         ======================================================================== -->
+    <section id="view-sys-igdist" class="tab-view hidden w-full h-full p-1.5 mimic-bg flex flex-col">
+      <div class="flex items-center justify-between px-2.5 py-1 bg-slate-800 text-white rounded text-[11px] mb-1 shrink-0">
+        <span class="font-extrabold tracking-wide text-amber-300">INERT GAS DECK DISTRIBUTION — TANK BRANCH VALVES, PV BREAKER &amp; MAST RISER</span>
+        <span id="igdist-telemetry" class="font-mono-tech text-cyan-300">DECK MAIN: 0.0 kPa | O₂: 20.9% | FLOW: 0 m³/h</span>
+      </div>
+      <div class="flex-1 w-full h-full overflow-hidden bevel-panel-inset rounded bg-[#e5e7eb]">
+        <svg id="svg-igdist" viewBox="0 0 1160 530" class="w-full h-full"></svg>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         TAB 8: SYS: BALLAST (WATER BALLAST SYSTEM — COUPLED WITH CARGO OPS)
+         ======================================================================== -->
+    <section id="view-sys-ballast" class="tab-view hidden w-full h-full p-1.5 mimic-bg flex flex-col gap-1">
+      <div class="flex items-center justify-between px-2.5 py-1 bg-slate-800 text-white rounded text-[11px] shrink-0">
+        <span class="font-extrabold tracking-wide text-amber-300">WATER BALLAST SYSTEM — DEBALLAST DURING OIL LOADING / BALLAST DURING OIL DISCHARGE</span>
+        <div class="flex items-center gap-2 font-mono-tech text-[10px]">
+          <span id="bal-hydro-summary" class="text-cyan-300">FWD: 6.20m | AFT: 7.40m | TRIM: -1.20m | HEEL: 0.0&deg;</span>
+          <button onclick="controlBallastPump(1)" id="btn-bp1" class="btn-3d px-2 py-0.5 rounded bg-slate-700 text-white font-bold">BP 1: OFF</button>
+          <button onclick="controlBallastPump(2)" id="btn-bp2" class="btn-3d px-2 py-0.5 rounded bg-slate-700 text-white font-bold">BP 2: OFF</button>
+        </div>
+      </div>
+      <div class="flex-1 w-full h-full overflow-hidden bevel-panel-inset rounded bg-[#e5e7eb]">
+        <svg id="svg-ballast" viewBox="0 0 1160 520" class="w-full h-full"></svg>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         TAB 9: CARGO TANKS & MANIFOLDS (DIRECTIONAL FLOW & SIGHT GLASSES)
+         ======================================================================== -->
+    <section id="view-cargo-tanks" class="tab-view hidden w-full h-full p-1.5 mimic-bg flex flex-col gap-1">
+      <div class="flex items-center justify-between px-2.5 py-1 bg-slate-800 text-white rounded text-[11px] shrink-0">
+        <span class="font-extrabold tracking-wide text-amber-300">CARGO TANKS &amp; MANIFOLDS — LOADING: LEFT &rarr; RIGHT | DISCHARGING: RIGHT &rarr; LEFT</span>
+        <div class="flex items-center gap-3 font-mono-tech text-[10.5px]">
+          <span id="cargo-flow-banner" class="text-cyan-300">MODE: IDLE | RATE: 0 MT/hr | TOTAL CARGO: 0 MT</span>
+          <button onclick="openModal('modal-terminal')" class="btn-3d bg-sky-600 text-white px-2 py-0.5 rounded font-extrabold text-[9.5px]">TERMINAL CTRL</button>
+        </div>
+      </div>
+      <div class="flex-1 w-full h-full overflow-hidden bevel-panel-inset rounded bg-[#e5e7eb]">
+        <svg id="svg-cargo-tanks" viewBox="0 0 1160 520" class="w-full h-full"></svg>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         TAB 10: VALVES [F5] (REMOTE CONTROL MODULATING & RC ISOLATION VALVES)
+         ======================================================================== -->
+    <section id="view-valves-f5" class="tab-view hidden w-full h-full p-1.5 bg-[#161b22] text-slate-100 flex flex-col gap-1.5">
+      <!-- Top Header -->
+      <div class="flex items-center justify-between px-2.5 py-1 bg-[#0d1117] border border-slate-700 rounded shrink-0">
+        <div>
+          <span class="font-extrabold text-[11.5px] text-cyan-400">REMOTE CONTROL MODULATING VALVES CONSOLE (C / N / O &amp; 0–100% MANUAL POSITIONER)</span>
+          <span class="ml-2 text-[9.5px] text-slate-400">C (Red) = Close | N (Grey) = Stop | O (Green) = Open | 3D-Beveled Rotating Handwheels</span>
+        </div>
+        <div id="f5-live-flow" class="font-mono-tech text-[11px] font-extrabold text-amber-300 bg-slate-900 px-2.5 py-0.5 rounded border border-amber-500/40">
+          LIVE FLOW RATE: 0 MT/hr
+        </div>
+      </div>
+
+      <!-- Top 65%: Modulating Valves Grid (Built Once, Updated In-Place) -->
+      <div id="mod-valves-grid" class="grid grid-cols-3 gap-1.5 flex-1 min-h-0 overflow-hidden"></div>
+
+      <!-- Bottom 35%: Remote Control (RC) On / Off Isolation Valves Panel -->
+      <div class="bg-[#e2e8f0] text-slate-900 p-2 rounded border border-slate-400 shrink-0">
+        <div class="text-[10.5px] font-extrabold tracking-wide text-slate-800 border-b border-slate-400 pb-1 mb-1.5">
+          REMOTE CONTROL (RC) ON / OFF ISOLATION VALVES (RED = CLOSE, GREEN = OPEN)
+        </div>
+        <div id="rc-iso-grid" class="grid grid-cols-6 gap-1.5"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==========================================================================
+       BOTTOM CONSOLE NAVIGATION BAR (FIXED 38px)
+       ========================================================================== -->
+  <footer class="h-[38px] bg-[#1e242b] border-t-2 border-slate-700 px-2 flex items-center justify-between gap-1 shrink-0 z-30">
+    <div class="grid grid-cols-10 gap-1 flex-1 h-[28px]">
+      <button id="tab-msb" onclick="switchTab('msb')" class="tab-btn active rounded">MSB</button>
+      <button id="tab-ecr" onclick="switchTab('ecr')" class="tab-btn rounded">ECR</button>
+      <button id="tab-ccr-pumps" onclick="switchTab('ccr-pumps')" class="tab-btn rounded">CCR: PUMPS</button>
+      <button id="tab-ccr-igs" onclick="switchTab('ccr-igs')" class="tab-btn rounded">CCR: IGS</button>
+      <button id="tab-sys-pumproom" onclick="switchTab('sys-pumproom')" class="tab-btn rounded">SYS: PUMP ROOM [F3]</button>
+      <button id="tab-sys-iggen" onclick="switchTab('sys-iggen')" class="tab-btn rounded">SYS: IG GEN</button>
+      <button id="tab-sys-igdist" onclick="switchTab('sys-igdist')" class="tab-btn rounded">SYS: IG DIST</button>
+      <button id="tab-sys-ballast" onclick="switchTab('sys-ballast')" class="tab-btn rounded">SYS: BALLAST</button>
+      <button id="tab-cargo-tanks" onclick="switchTab('cargo-tanks')" class="tab-btn rounded">CARGO TANKS</button>
+      <button id="tab-valves-f5" onclick="switchTab('valves-f5')" class="tab-btn rounded">VALVES [F5]</button>
+    </div>
+  </footer>
+
+  <!-- ==========================================================================
+       FLOATING MANUAL MODULATING HANDWHEEL POPOVER (FOR MIMIC CLICKING)
+       ========================================================================== -->
+  <div id="modulating-popover" class="hidden fixed z-50 w-[250px] bevel-panel p-2.5 rounded shadow-2xl">
+    <div class="flex items-center justify-between border-b border-slate-400 pb-1 mb-2">
+      <span id="mod-valve-id" class="font-extrabold text-[11px] text-slate-900">VALVE</span>
+      <button onclick="closeModulatingPopover()" class="px-1.5 py-0.5 bg-red-700 text-white font-bold text-[10px] rounded">X</button>
+    </div>
+    <div class="flex items-center justify-between text-[11px] font-mono-tech font-bold mb-1">
+      <span>POSITION:</span>
+      <span id="mod-valve-pct" class="text-sky-800">0%</span>
+    </div>
+    <input id="mod-valve-slider" type="range" min="0" max="100" value="0" oninput="setModulatingValveFromSlider(this.value)" class="w-full mb-2" />
+    <div class="grid grid-cols-3 gap-1">
+      <button onclick="setModulatingValveFromSlider(0)" class="btn-3d bg-red-700 text-white font-bold text-[10px] py-1 rounded">0% SHUT</button>
+      <button onclick="setModulatingValveFromSlider(50)" class="btn-3d bg-amber-600 text-white font-bold text-[10px] py-1 rounded">50%</button>
+      <button onclick="setModulatingValveFromSlider(100)" class="btn-3d bg-emerald-700 text-white font-bold text-[10px] py-1 rounded">100% OPEN</button>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       MODAL 1: OBJECTIVES & STEP-BY-STEP PROCEDURE GUIDE
+       ========================================================================== -->
+  <div id="modal-objectives" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+    <div class="bevel-panel w-full max-w-3xl rounded-lg p-4 shadow-2xl flex flex-col max-h-[88vh]">
+      <div class="flex items-center justify-between bg-slate-900 text-white px-3 py-2 rounded mb-2">
+        <span class="font-extrabold text-[13px] text-amber-300">EXERCISE A13.4 — STEP-BY-STEP COLD-SHIP &amp; CARGO OPERATIONS PROCEDURE</span>
+        <button onclick="closeModal('modal-objectives')" class="btn-3d bg-red-700 text-white px-2.5 py-0.5 rounded font-extrabold text-[11px]">CLOSE</button>
+      </div>
+      <div id="objectives-checklist" class="flex-1 overflow-y-auto space-y-2 pr-1 text-[11.5px]"></div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       MODAL 2: TERMINAL INTERFACE & A13.4 OPERATION MODE CONTROLLER
+       ========================================================================== -->
+  <div id="modal-terminal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+    <div class="bevel-panel w-full max-w-xl rounded-lg p-4 shadow-2xl">
+      <div class="flex items-center justify-between bg-slate-900 text-white px-3 py-2 rounded mb-3">
+        <span class="font-extrabold text-[13px] text-cyan-300">SHORE TERMINAL &amp; CARGO OPERATION CONTROLLER (A13.4)</span>
+        <button onclick="closeModal('modal-terminal')" class="btn-3d bg-red-700 text-white px-2.5 py-0.5 rounded font-extrabold text-[11px]">CLOSE</button>
+      </div>
+
+      <div class="space-y-3 text-[11.5px]">
+        <div class="bevel-panel-inset p-2.5 rounded">
+          <div class="font-extrabold text-slate-800 mb-1.5">1. OPERATION MODE SELECTION</div>
+          <div class="grid grid-cols-3 gap-2">
+            <button id="btn-mode-idle" onclick="setTerminalMode('IDLE')" class="btn-3d py-2 rounded bg-slate-800 text-white font-extrabold">IDLE / STANDBY</button>
+            <button id="btn-mode-load" onclick="setTerminalMode('LOADING')" class="btn-3d py-2 rounded bg-slate-600 text-white font-extrabold">LOADING (SHORE &rarr; SHIP)</button>
+            <button id="btn-mode-disch" onclick="setTerminalMode('DISCHARGING')" class="btn-3d py-2 rounded bg-slate-600 text-white font-extrabold">DISCHARGING (SHIP &rarr; SHORE)</button>
+          </div>
+        </div>
+
+        <div class="bevel-panel-inset p-2.5 rounded">
+          <div class="flex justify-between font-extrabold text-slate-800 mb-1">
+            <span>2. TERMINAL SHORE PUMPING RATE (LOADING MODE)</span>
+            <span id="term-rate-label" class="font-mono-tech text-sky-800">2,500 MT/hr</span>
+          </div>
+          <input id="term-rate-slider" type="range" min="500" max="4500" step="250" value="2500" oninput="setTerminalRate(this.value)" class="w-full" />
+          <div class="flex items-center justify-between mt-2">
+            <span class="font-bold text-slate-700">SHORE MANIFOLD ESD / FLOW VALVE:</span>
+            <button id="btn-term-ready" onclick="toggleTerminalFlow()" class="btn-3d px-3 py-1.5 rounded bg-red-700 text-white font-extrabold">
+              SHORE VALVE: CLOSED
+            </button>
+          </div>
+        </div>
+
+        <div class="bevel-panel-inset p-2.5 rounded bg-slate-200 text-[10.5px] leading-relaxed">
+          <strong>Line-Up Reminders:</strong>
+          <ul class="list-disc pl-4 mt-1 space-y-0.5">
+            <li>On <strong>CARGO TANKS</strong>, click the yellow manifold <strong>BLANKS</strong> on Lines 1, 2, or 3 to remove them and connect shore hoses (turning manifolds <strong>YELLOW</strong>).</li>
+            <li>During <strong>Loading</strong>, oil flows <strong>Left &rarr; Right</strong> into open COTs while you <strong>Deballast</strong> on <strong>SYS: BALLAST</strong>.</li>
+            <li>During <strong>Discharging</strong>, run <strong>No.1–3 Cargo Oil Pumps</strong> (oil flows <strong>Right &rarr; Left</strong>) while you <strong>Ballast</strong> on <strong>SYS: BALLAST</strong>.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       COMPLETE SIMULATION ENGINE & INTERACTIVE HMI LOGIC
+       ========================================================================== -->
+  <script>
+    // ============================================================================
+    // 1. GLOBAL SIMULATION STATE (STRICT COLD-SHIP / DEADSHIP INITIALIZATION)
+    // ============================================================================
+    let state = {};
+    let activeTab = 'msb';
+    let activeModulatingValveId = null;
+    let copDomBuilt = false;
+    let valvesF5DomBuilt = false;
+
+    const TANK_KEYS = [
+      'COT1P', 'COT1S', 'COT2P', 'COT2S', 'COT3P', 'COT3S',
+      'COT4P', 'COT4S', 'COT5P', 'COT5S', 'COT6P', 'COT6S',
+      'SLOPP', 'SLOPS'
+    ];
+
+    const WBT_KEYS = [
+      'WBT1P', 'WBT1S', 'WBT2P', 'WBT2S', 'WBT3P', 'WBT3S',
+      'WBT4P', 'WBT4S', 'WBT5P', 'WBT5S', 'WBT6P', 'WBT6S',
+      'FPT', 'APT'
+    ];
+
+    const MODULATING_CONSOLE_LIST = [
+      { id: 'MV-101', name: 'COT No.1 Port Drop/Suction Modulating Valve' },
+      { id: 'MV-103', name: 'COT No.3 Port Drop/Suction Modulating Valve' },
+      { id: 'MV-105', name: 'COT No.5 Port Drop/Suction Modulating Valve' },
+      { id: 'MV-102', name: 'COT No.2 Port Drop/Suction Modulating Valve' },
+      { id: 'MV-104', name: 'COT No.4 Port Drop/Suction Modulating Valve' },
+      { id: 'MV-106', name: 'COT No.6 Port Drop/Suction Modulating Valve' },
+      { id: 'MV-201', name: 'Cargo Oil Pump No.1 Discharge Modulating Valve' },
+      { id: 'MV-202', name: 'Cargo Oil Pump No.2 Discharge Modulating Valve' },
+      { id: 'MV-203', name: 'Cargo Oil Pump No.3 Discharge Modulating Valve' },
+      { id: 'MV-301', name: 'Portside Manifold Line 1 (Red) Throttle Valve' },
+      { id: 'MV-302', name: 'Portside Manifold Line 2 (Yellow) Throttle Valve' },
+      { id: 'MV-303', name: 'Portside Manifold Line 3 (Green) Throttle Valve' }
+    ];
+
+    const RC_ISO_CONSOLE_LIST = [
+      { id: 'COT1SB_V', label: 'COT 1SB Valve' },
+      { id: 'COT2SB_V', label: 'COT 2SB Valve' },
+      { id: 'COT3SB_V', label: 'COT 3SB Valve' },
+      { id: 'COT4SB_V', label: 'COT 4SB Valve' },
+      { id: 'COT5SB_V', label: 'COT 5SB Valve' },
+      { id: 'COT6SB_V', label: 'COT 6SB Valve' },
+      { id: 'CO555P', label: 'COP 1 Suction' },
+      { id: 'CO556P', label: 'COP 2 Suction' },
+      { id: 'CO557P', label: 'COP 3 Suction' },
+      { id: 'CO586P', label: 'Main Sea Chest' },
+      { id: 'PR_X_RY', label: 'Fwd Cross-Over' },
+      { id: 'PR_X_YG', label: 'Mid Cross-Over' }
+    ];
+
+    function buildColdShipState() {
+      const valves = {};
+      const addValves = (ids, type) => {
+        ids.forEach(id => {
+          valves[id] = { id, type, open: 0, cmd: 'N' };
+        });
+      };
+
+      // Pump Room & Cross-Over RC Valves (All Closed)
+      addValves([
+        'CO585P', 'CO782P', 'CO584P', 'CO579P', 'CO581P', 'CO333P', 'CO388P', 'CO389P', 'CO381P',
+        'CO582P', 'CO583P', 'CO352P', 'CO585B', 'CO588P', 'CO574P', 'CO575P', 'CO576P',
+        'CO790P', 'CO791P', 'CO792P', 'CO301P', 'CO302P', 'CO303P', 'CO586P', 'CO578P', 'CO577P',
+        'CO555P', 'CO556P', 'CO557P', 'CO558P', 'CO559P', 'CO553P', 'CO551P', 'CO549P', 'CO546P', 'CO547P',
+        'PR_X_RY', 'PR_X_YG', 'PR_DX_RY', 'PR_DX_YG', 'PR_STR_SUC', 'PR_STR_DIS'
+      ], 'RC');
+
+      // Pump Room Manual Modulating Valves (All 0%)
+      addValves([
+        'CO793P', 'CO795P', 'CO796P', 'CO798P', 'CO799P', 'CO801P',
+        'CO794P', 'CO797P', 'CO800P', 'CO560P', 'CO561P', 'CO562P', 'CO554P'
+      ], 'MOD');
+
+      // F5 Console Modulating Valves (All 0%)
+      addValves([
+        'MV-101', 'MV-102', 'MV-103', 'MV-104', 'MV-105', 'MV-106',
+        'MV-201', 'MV-202', 'MV-203', 'MV-301', 'MV-302', 'MV-303', 'MV-401'
+      ], 'MOD');
+
+      // F5 Console & Cargo Tank RC Isolation Valves (All Closed)
+      addValves([
+        'COT1SB_V', 'COT2SB_V', 'COT3SB_V', 'COT4SB_V', 'COT5SB_V', 'COT6SB_V',
+        'COT1P_V', 'COT2P_V', 'COT3P_V', 'COT4P_V', 'COT5P_V', 'COT6P_V',
+        'SLOPP_V', 'SLOPS_V',
+        'DK_MAN1_V', 'DK_MAN2_V', 'DK_MAN3_V',
+        'DK_RED_MSTR', 'DK_YEL_MSTR', 'DK_GRN_MSTR', 'DK_STRIP_V', 'DK_DRAIN_V'
+      ], 'RC');
+
+      // Inert Gas System Valves (All Closed)
+      addValves([
+        'IG_B1_UP', 'IG_B2_UP', 'IG_SEAL_AIR', 'IG_SCRUB_SW', 'IG_SCRUB_OUT',
+        'IG_WDECK_VENT', 'IG_BLW1_IN', 'IG_BLW1_OUT', 'IG_BLW2_IN', 'IG_BLW2_OUT',
+        'IG_FUNNEL_VENT', 'IG_DWS_IN', 'IG_DWS_P1_V', 'IG_DWS_P2_V',
+        'IG_DECK_OUT', 'IG_TUG_FO', 'IG_TUG_AIR', 'IG_TUG_SW', 'IG_TUG_OUT',
+        'GI515F', 'GI517F', 'GI501F_TOP', 'GI502F_TOP', 'IG_STEAM_CLEAN',
+        'IG_DECK_ISO', 'IG_PV_BRK', 'IG_MAST_VENT',
+        'IG_T1P', 'IG_T1S', 'IG_T2P', 'IG_T2S', 'IG_T3P', 'IG_T3S',
+        'IG_T4P', 'IG_T4S', 'IG_T5P', 'IG_T5S', 'IG_T6P', 'IG_T6S', 'IG_SLP', 'IG_SLS'
+      ], 'RC');
+      addValves(['GI501F', 'GI502F'], 'MOD');
+
+      // Ballast System Valves (All Closed)
+      addValves([
+        'BW01P', 'BW02S', 'BW03P', 'BW_BAL_IN', 'BW_DEBAL_OUT', 'BW20X',
+        'BW1P', 'BW1S', 'BW2P', 'BW2S', 'BW3P', 'BW3S',
+        'BW4P', 'BW4S', 'BW5P', 'BW5S', 'BW6P', 'BW6S',
+        'BWFPT', 'BWAPT'
+      ], 'RC');
+
+      // Cargo Tanks (Initial arrival ballast condition: low heel/residual oil = 15% each for realistic discharge OR plenty of room for loading)
+      const cargoTanks = {};
+      TANK_KEYS.forEach(k => {
+        const cap = k.startsWith('SLOP') ? 1200 : 4200;
+        const initPct = k.startsWith('SLOP') ? 10 : 20;
+        cargoTanks[k] = {
+          id: k,
+          capMt: cap,
+          pct: initPct,
+          mt: +(cap * initPct / 100).toFixed(1),
+          igPressMmH2O: 50,
+          o2Pct: 20.9
+        };
+      });
+
+      // Water Ballast Tanks (Initial arrival ballast = 65% in WBTs)
+      const ballastTanks = {};
+      WBT_KEYS.forEach(k => {
+        const cap = (k === 'FPT' || k === 'APT') ? 1400 : 2100;
+        const initPct = (k === 'FPT' || k === 'APT') ? 45 : 65;
+        ballastTanks[k] = {
+          id: k,
+          capMt: cap,
+          pct: initPct,
+          mt: +(cap * initPct / 100).toFixed(1)
+        };
+      });
+
+      return {
+        simSeconds: 0,
+        alarms: [],
+        msb: {
+          edgRunning: false,
+          edgAcb: false,
+          dg1Running: false,
+          dg1Acb: false,
+          dg2Running: false,
+          dg2Acb: false,
+          busTie: false,
+          emcyVolt: 0,
+          emcyHz: 0,
+          mainVolt: 0,
+          mainHz: 0,
+          totalKw: 0,
+          fdrEcr: false,
+          fdrIgs: false,
+          fdrCargo: false,
+          fdrBallast: false
+        },
+        ecr: {
+          b1Firing: false,
+          b2Firing: false,
+          b1Press: 0,
+          b2Press: 0,
+          steamPress: 0,
+          swp1: false,
+          swp2: false,
+          swPress: 0,
+          prFan: false,
+          hyd1: false,
+          hyd2: false,
+          hydPress: 0
+        },
+        cargoPumps: {
+          1: { id: 1, running: false, trip: false, rpm: 0, targetRpm: 0, govMode: 'NEUT', suctionBar: 0, dischargeBar: 0, flowM3h: 0, loadPct: 0, brgTemp: 36.0, casTemp: 34.0 },
+          2: { id: 2, running: false, trip: false, rpm: 0, targetRpm: 0, govMode: 'NEUT', suctionBar: 0, dischargeBar: 0, flowM3h: 0, loadPct: 0, brgTemp: 36.0, casTemp: 34.0 },
+          3: { id: 3, running: false, trip: false, rpm: 0, targetRpm: 0, govMode: 'NEUT', suctionBar: 0, dischargeBar: 0, flowM3h: 0, loadPct: 0, brgTemp: 36.0, casTemp: 34.0 }
+        },
+        igs: {
+          selBoiler1: false,
+          selBoiler2: false,
+          selBlower1: false,
+          selBlower2: false,
+          selGi515f: false,
+          selGi517f: false,
+          tugMode: false,
+          tugRunning: false,
+          fgStart: false,
+          airVentStart: false,
+          blower1Running: false,
+          blower2Running: false,
+          wash1: false,
+          wash2: false,
+          dws1Running: false,
+          dws2Running: false,
+          dws1Auto: false,
+          dws2Auto: false,
+          dwsLevel: 20,
+          capacitySet: 0,
+          deckPressSet: 0,
+          pi220Kpa: 0,
+          ti188DegC: 24,
+          o2Percent: 20.9,
+          mainLineKpa: 0,
+          secLineKpa: 0,
+          deckFlowM3h: 0
+        },
+        ballast: {
+          bp1Running: false,
+          bp2Running: false,
+          flowMtHr: 0,
+          mode: 'IDLE'
+        },
+        terminal: {
+          mode: 'IDLE', // 'IDLE', 'LOADING', 'DISCHARGING'
+          rateMtHr: 2500,
+          shoreValveOpen: false,
+          liveFlowMtHr: 0
+        },
+        blanks: {
+          MAN1_BLANK: true, // true = blank installed (closed), false = removed (yellow hose connected)
+          MAN2_BLANK: true,
+          MAN3_BLANK: true,
+          BALLAST_SPOOL: true
+        },
+        flowPaths: {
+          igGenToDeck: false,
+          redTankToPump: false,
+          yelTankToPump: false,
+          grnTankToPump: false,
+          redPumpToManifold: false,
+          yelPumpToManifold: false,
+          grnPumpToManifold: false
+        },
+        hydro: {
+          totalCargoMt: 0,
+          totalBallastMt: 0,
+          fwdDraft: 6.20,
+          aftDraft: 7.40,
+          trim: -1.20,
+          heelDeg: 0.0
+        },
+        valves,
+        cargoTanks,
+        ballastTanks
+      };
+    }
+
+    // ============================================================================
+    // 2. AUDIO BEEPER (WEB AUDIO API, ZERO EXTERNAL FILES)
+    // ============================================================================
+    let audioCtx = null;
+    function playTone(freq = 880, dur = 0.09, type = 'sine') {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur);
+      } catch (e) {}
+    }
+
+    function raiseAlarm(code, msg) {
+      const existing = state.alarms.find(a => a.code === code);
+      if (!existing) {
+        state.alarms.unshift({ code, msg, ack: false });
+        if (state.alarms.length > 12) state.alarms.pop();
+        playTone(740, 0.14, 'square');
+      } else {
+        existing.msg = msg;
+        existing.ack = false;
+      }
+      updateAlarmBanner();
+    }
+
+    function acknowledgeAlarms() {
+      state.alarms.forEach(a => a.ack = true);
+      playTone(520, 0.06, 'sine');
+      updateAlarmBanner();
+    }
+
+    function updateAlarmBanner() {
+      const banner = document.getElementById('alarm-banner');
+      const textEl = document.getElementById('alarm-text');
+      const countEl = document.getElementById('alarm-count');
+      const unack = state.alarms.filter(a => !a.ack);
+
+      countEl.textContent = `ALM: ${state.alarms.length}`;
+      if (unack.length > 0) {
+        banner.className = 'flex-1 mx-3 max-w-xl h-[28px] rounded px-3 flex items-center justify-between border border-red-400 text-[11px] font-mono-tech font-bold alarm-blinking cursor-pointer truncate';
+        textEl.textContent = `[UNACK] ${unack[0].msg}`;
+      } else if (state.alarms.length > 0) {
+        banner.className = 'flex-1 mx-3 max-w-xl h-[28px] rounded px-3 flex items-center justify-between bg-amber-950 border border-amber-500 text-[11px] font-mono-tech font-bold text-amber-300 cursor-pointer truncate';
+        textEl.textContent = `[ACK] ${state.alarms[0].msg}`;
+      } else {
+        banner.className = 'flex-1 mx-3 max-w-xl h-[28px] rounded px-3 flex items-center justify-between bg-slate-900 border border-slate-600 text-[11px] font-mono-tech font-bold text-emerald-400 cursor-pointer truncate';
+        textEl.textContent = state.msb.mainVolt >= 400
+          ? 'SYSTEM NORMAL — 440V MAIN BUS ENERGIZED | READY FOR OPERATIONS'
+          : 'SYS STATUS: COLD SHIP / DEADSHIP — ENERGIZE MSB & ECR TO BEGIN';
+      }
+    }
+
+    // ============================================================================
+    // 3. TAB SWITCHING & MODALS
+    // ============================================================================
+    function switchTab(tabId) {
+      activeTab = tabId;
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+
+      const targetView = document.getElementById(`view-${tabId}`);
+      const targetBtn = document.getElementById(`tab-${tabId}`);
+      if (targetView) targetView.classList.remove('hidden');
+      if (targetBtn) targetBtn.classList.add('active');
+
+      closeModulatingPopover();
+      renderActiveView(true);
+    }
+
+    function openModal(id) {
+      if (id === 'modal-objectives') renderObjectivesModal();
+      if (id === 'modal-terminal') syncTerminalModalUI();
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function triggerEmergencyStop() {
+      playTone(320, 0.35, 'sawtooth');
+      Object.values(state.cargoPumps).forEach(p => {
+        p.running = false;
+        p.targetRpm = 0;
+        p.govMode = 'NEUT';
+      });
+      state.igs.fgStart = false;
+      state.igs.tugRunning = false;
+      state.igs.airVentStart = false;
+      state.igs.blower1Running = false;
+      state.igs.blower2Running = false;
+      state.ballast.bp1Running = false;
+      state.ballast.bp2Running = false;
+      state.terminal.shoreValveOpen = false;
+      raiseAlarm('ESTOP', 'EMERGENCY STOP ACTIVATED — ALL CARGO, BALLAST & IGS MACHINERY TRIPPED');
+      renderActiveView(true);
+    }
+
+    function resetSimulation() {
+      state = buildColdShipState();
+      closeModulatingPopover();
+      playTone(440, 0.1, 'sine');
+      updateAlarmBanner();
+      renderActiveView(true);
+    }
+
+    // ============================================================================
+    // 4. MSB & ECR CONTROLS
+    // ============================================================================
+    function controlGen(genKey, action) {
+      const m = state.msb;
+      if (genKey === 'edg') {
+        if (action === 'start') { m.edgRunning = true; playTone(600, 0.08); }
+        if (action === 'stop') { m.edgRunning = false; m.edgAcb = false; }
+        if (action === 'acb') {
+          if (!m.edgRunning) { raiseAlarm('EDG_ACB', 'CANNOT CLOSE EDG ACB — START EDG ENGINE FIRST'); return; }
+          m.edgAcb = !m.edgAcb;
+        }
+      } else if (genKey === 'dg1' || genKey === 'dg2') {
+        const runKey = `${genKey}Running`;
+        const acbKey = `${genKey}Acb`;
+        if (action === 'start') {
+          if (m.emcyVolt < 400 && m.mainVolt < 400) {
+            raiseAlarm('DG_START', `CANNOT START ${genKey.toUpperCase()} — ENERGIZE EDG (440V) FOR STARTING AIR & FUEL PUMPS FIRST`);
+            return;
+          }
+          m[runKey] = true;
+          playTone(620, 0.08);
+        }
+        if (action === 'stop') { m[runKey] = false; m[acbKey] = false; }
+        if (action === 'acb') {
+          if (!m[runKey]) { raiseAlarm('DG_ACB', `CANNOT CLOSE ${genKey.toUpperCase()} ACB — START GENERATOR FIRST`); return; }
+          m[acbKey] = !m[acbKey];
+        }
+      }
+      renderMsb();
+    }
+
+    function toggleMsbBusTie() {
+      state.msb.busTie = !state.msb.busTie;
+      renderMsb();
+    }
+
+    function toggleFeeder(fdrKey) {
+      if (state.msb.mainVolt < 400) {
+        raiseAlarm('MSB_FDR', 'MAIN BUS DEAD (0V) — START DG1/DG2 AND CLOSE ACB FIRST');
+        return;
+      }
+      state.msb[fdrKey] = !state.msb[fdrKey];
+      renderMsb();
+    }
+
+    function controlBoiler(num, on) {
+      if (on && (state.msb.mainVolt < 400 || !state.msb.fdrEcr)) {
+        raiseAlarm('BLR_PWR', 'BOILER IGNITION BLOCKED — ENERGIZE MSB MAIN BUS & FDR 1 (ECR AUX)');
+        return;
+      }
+      if (num === 1) state.ecr.b1Firing = on;
+      if (num === 2) state.ecr.b2Firing = on;
+      renderEcr();
+    }
+
+    function controlEcrPump(key, on) {
+      if (on && (state.msb.mainVolt < 400 || !state.msb.fdrEcr)) {
+        raiseAlarm('ECR_PWR', 'ECR AUXILIARY BLOCKED — ENERGIZE MSB MAIN BUS & FDR 1 (ECR AUX)');
+        return;
+      }
+      state.ecr[key] = on;
+      renderEcr();
+    }
+
+    // ============================================================================
+    // 5. CARGO OIL PUMP TURBINE CONSOLE (CCR: PUMPS) — ZERO-REBUILD DOM
+    // ============================================================================
+    function buildCopConsoleDomOnce() {
+      if (copDomBuilt) return;
+      const grid = document.getElementById('cop-console-grid');
+      grid.innerHTML = [1, 2, 3].map(n => `
+        <div class="bevel-panel p-2.5 rounded flex flex-col justify-between bg-[#dce2ea]">
+          <!-- Header Banner -->
+          <div class="bg-[#18202c] text-white text-center py-1 rounded font-extrabold text-[11.5px] tracking-wider">
+            NO. ${n} CARGO OIL PUMP
+          </div>
+
+          <!-- Top Status Lamps & Push Buttons -->
+          <div class="bevel-panel-inset p-2 rounded grid grid-cols-3 gap-2 items-center my-1.5">
+            <div class="flex flex-col items-center">
+              <div id="cop-${n}-alarm-lamp" class="w-8 h-8 rounded-full bg-amber-600/40 border-2 border-amber-800 shadow-inner"></div>
+              <span class="text-[8.5px] font-extrabold text-slate-800 mt-1">ALARM/TRIP</span>
+            </div>
+
+            <div class="flex flex-col items-center gap-1">
+              <div class="flex flex-col items-center">
+                <div id="cop-${n}-ready-lamp" class="w-6 h-6 rounded bg-emerald-950 border border-slate-600"></div>
+                <span class="text-[8px] font-extrabold text-slate-700">READY</span>
+              </div>
+              <div class="flex flex-col items-center">
+                <div id="cop-${n}-run-lamp" class="w-6 h-6 rounded bg-emerald-950 border border-slate-600"></div>
+                <span class="text-[8px] font-extrabold text-slate-700">RUNNING</span>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <button onclick="controlCargoPump(${n}, 'start')" class="btn-3d bg-emerald-700 text-white font-extrabold text-[10px] py-1 rounded">START</button>
+              <button onclick="controlCargoPump(${n}, 'stop')" class="btn-3d bg-red-700 text-white font-extrabold text-[10px] py-1 rounded">STOP</button>
+              <button onclick="controlCargoPump(${n}, 'reset')" class="btn-3d bg-slate-700 text-white font-extrabold text-[9.5px] py-0.5 rounded">RESET</button>
+            </div>
+          </div>
+
+          <!-- Middle Tachometer Pod + Suction / Discharge Gauges -->
+          <div class="grid grid-cols-12 gap-2 flex-1 min-h-0">
+            <!-- Left Dark Tachometer & Speed Control Pod -->
+            <div class="col-span-5 bg-[#232931] text-white p-2 rounded flex flex-col justify-between border border-slate-700">
+              <div class="flex justify-between text-[8.5px] font-mono-tech">
+                <span class="text-slate-400">RPM</span>
+                <span class="text-emerald-400 font-bold">NORM</span>
+              </div>
+              <svg viewBox="0 0 100 72" class="w-full h-[64px]">
+                <circle cx="50" cy="44" r="32" fill="#f8fafc" stroke="#64748b" stroke-width="2.5"/>
+                <text x="50" y="34" text-anchor="middle" font-size="6.5" font-weight="bold" fill="#334155">RPM</text>
+                <text x="50" y="61" text-anchor="middle" font-size="6" font-weight="bold" fill="#475569">0 - 1500</text>
+                <g id="cop-${n}-rpm-needle" transform="rotate(-125 50 44)">
+                  <line x1="50" y1="44" x2="50" y2="18" stroke="#dc2626" stroke-width="2.2"/>
+                </g>
+                <circle cx="50" cy="44" r="3.5" fill="#0f172a"/>
+              </svg>
+              <div class="bg-[#0d1117] border border-slate-600 rounded py-0.5 text-center font-mono-tech text-[11px] font-extrabold text-cyan-300">
+                <span id="cop-${n}-rpm-digital">0.0</span> RPM
+              </div>
+              <div class="text-center text-[7.5px] font-bold text-slate-400 tracking-wider">TACHOMETER</div>
+
+              <div class="bg-[#181d24] p-1.5 rounded border border-slate-700 mt-1">
+                <div class="text-[7.5px] font-bold text-center text-slate-300 mb-1">SPEED CONTROL</div>
+                <div class="grid grid-cols-3 gap-0.5 mb-1.5">
+                  <button id="cop-${n}-gov-lower" onclick="setCopGovernor(${n}, 'LOWER')" class="btn-3d bg-slate-700 text-white font-bold text-[7.5px] py-1 rounded">LOWER</button>
+                  <button id="cop-${n}-gov-neut" onclick="setCopGovernor(${n}, 'NEUT')" class="btn-3d bg-cyan-600 text-white font-bold text-[7.5px] py-1 rounded">NEUT</button>
+                  <button id="cop-${n}-gov-raise" onclick="setCopGovernor(${n}, 'RAISE')" class="btn-3d bg-slate-700 text-white font-bold text-[7.5px] py-1 rounded">RAISE</button>
+                </div>
+                <input id="cop-${n}-rpm-slider" type="range" min="0" max="1500" step="25" value="0" oninput="setCopTargetRpm(${n}, this.value)" class="w-full"/>
+              </div>
+            </div>
+
+            <!-- Right Suction, Discharge & Load Status -->
+            <div class="col-span-7 flex flex-col justify-between gap-1.5">
+              <div class="bevel-panel-inset p-1.5 rounded bg-slate-200 flex flex-col items-center">
+                <div class="text-[8.5px] font-extrabold text-slate-800">SUCTION PRESS.</div>
+                <svg viewBox="0 0 120 44" class="w-full h-[38px]">
+                  <path d="M 22 38 A 36 36 0 0 1 98 38" fill="none" stroke="#475569" stroke-width="2"/>
+                  <text x="18" y="34" font-size="6.5" font-weight="bold">-1</text>
+                  <text x="58" y="13" font-size="6.5" font-weight="bold">bar</text>
+                  <text x="96" y="34" font-size="6.5" font-weight="bold">3</text>
+                  <g id="cop-${n}-suc-needle" transform="rotate(-35 60 38)">
+                    <line x1="60" y1="38" x2="60" y2="10" stroke="#dc2626" stroke-width="2"/>
+                  </g>
+                  <circle cx="60" cy="38" r="2.8" fill="#0f172a"/>
+                </svg>
+                <div id="cop-${n}-suc-val" class="font-mono-tech text-[10px] font-extrabold text-slate-900">0.00 bar</div>
+              </div>
+
+              <div class="bevel-panel-inset p-1.5 rounded bg-slate-200 flex flex-col items-center">
+                <div class="text-[8.5px] font-extrabold text-slate-800">DISCHARGE PRESS.</div>
+                <svg viewBox="0 0 120 44" class="w-full h-[38px]">
+                  <path d="M 22 38 A 36 36 0 0 1 98 38" fill="none" stroke="#475569" stroke-width="2"/>
+                  <text x="18" y="34" font-size="6.5" font-weight="bold">0</text>
+                  <text x="58" y="13" font-size="6.5" font-weight="bold">bar</text>
+                  <text x="94" y="34" font-size="6.5" font-weight="bold">16</text>
+                  <g id="cop-${n}-dis-needle" transform="rotate(-65 60 38)">
+                    <line x1="60" y1="38" x2="60" y2="10" stroke="#dc2626" stroke-width="2"/>
+                  </g>
+                  <circle cx="60" cy="38" r="2.8" fill="#0f172a"/>
+                </svg>
+                <div id="cop-${n}-dis-val" class="font-mono-tech text-[10px] font-extrabold text-slate-900">0.00 bar</div>
+              </div>
+
+              <div class="bevel-panel-inset p-1.5 rounded bg-slate-200 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <div class="w-3 h-9 bg-slate-900 rounded-sm overflow-hidden flex flex-col justify-end p-0.5">
+                    <div id="cop-${n}-load-bar" class="w-full bg-emerald-400 transition-all" style="height: 0%"></div>
+                  </div>
+                  <div class="font-mono-tech text-[8.5px] leading-tight font-bold text-slate-800">
+                    <div>LOAD: <span id="cop-${n}-load-pct">0</span>%</div>
+                    <div>SUC: <span id="cop-${n}-suc-txt">SHUT</span></div>
+                    <div>MOD: <span id="cop-${n}-mod-pct">0</span>%</div>
+                  </div>
+                </div>
+                <button id="cop-${n}-suc-badge" onclick="toggleCopSuctionShortcut(${n})" class="btn-3d px-2 py-1 rounded bg-red-700 text-white font-extrabold text-[8.5px]">
+                  SUC VLV
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom 4-Cell 7-Segment LED Strip -->
+          <div class="bg-[#18202c] p-1.5 rounded grid grid-cols-2 gap-1.5 mt-1.5 border border-slate-700">
+            <div class="led-7seg px-2 py-0.5 rounded flex justify-between items-center font-mono-tech text-[10px]">
+              <span class="text-slate-400 text-[8px]">RPM</span>
+              <span id="cop-${n}-led-rpm" class="font-extrabold">0000</span>
+            </div>
+            <div class="led-7seg px-2 py-0.5 rounded flex justify-between items-center font-mono-tech text-[10px]">
+              <span class="text-slate-400 text-[8px]">FLOW</span>
+              <span id="cop-${n}-led-flow" class="font-extrabold">0 m³/h</span>
+            </div>
+            <div class="led-7seg px-2 py-0.5 rounded flex justify-between items-center font-mono-tech text-[10px]">
+              <span class="text-slate-400 text-[8px]">BRG °C</span>
+              <span id="cop-${n}-led-brg" class="font-extrabold">36.0</span>
+            </div>
+            <div class="led-7seg px-2 py-0.5 rounded flex justify-between items-center font-mono-tech text-[10px]">
+              <span class="text-slate-400 text-[8px]">CAS °C</span>
+              <span id="cop-${n}-led-cas" class="font-extrabold">34.0</span>
+            </div>
+          </div>
+        </div>
+      `).join('');
+      copDomBuilt = true;
+    }
+
+    function controlCargoPump(num, cmd) {
+      const p = state.cargoPumps[num];
+      if (cmd === 'start') {
+        if (state.msb.mainVolt < 400 || !state.msb.fdrCargo) {
+          raiseAlarm('COP_PWR', `NO.${num} COP START BLOCKED — ENERGIZE MSB MAIN BUS & FDR 3 (CARGO PUMPS)`);
+          return;
+        }
+        if (state.ecr.steamPress < 10.0) {
+          raiseAlarm('COP_STM', `NO.${num} COP TURBINE BLOCKED — IGNITE ECR BOILER (STEAM ${state.ecr.steamPress.toFixed(1)} < 10.0 BAR)`);
+          return;
+        }
+        if (p.trip) {
+          raiseAlarm('COP_TRIP', `NO.${num} COP TRIPPED — PRESS [RESET] FIRST`);
+          return;
+        }
+        p.running = true;
+        if (p.targetRpm < 650) p.targetRpm = 850;
+        playTone(680, 0.09);
+      } else if (cmd === 'stop') {
+        p.running = false;
+        p.targetRpm = 0;
+        p.govMode = 'NEUT';
+      } else if (cmd === 'reset') {
+        p.trip = false;
+      }
+      renderCcrPumps();
+    }
+
+    function setCopGovernor(num, mode) {
+      const p = state.cargoPumps[num];
+      p.govMode = mode;
+      if (mode === 'RAISE' && p.running) p.targetRpm = Math.min(1500, p.targetRpm + 125);
+      if (mode === 'LOWER' && p.running) p.targetRpm = Math.max(0, p.targetRpm - 125);
+      renderCcrPumps();
+    }
+
+    function setCopTargetRpm(num, val) {
+      const p = state.cargoPumps[num];
+      p.targetRpm = Number(val);
+      p.govMode = 'NEUT';
+      renderCcrPumps();
+    }
+
+    function toggleCopSuctionShortcut(num) {
+      const vlvId = num === 1 ? 'CO555P' : num === 2 ? 'CO556P' : 'CO557P';
+      handleValveClick(vlvId, null);
+    }
+
+    // ============================================================================
+    // 6. VALVES [F5] CONSOLE (MODULATING C/N/O + 3D HANDWHEELS + RC ISOLATION)
+    // ============================================================================
+    function buildValvesF5DomOnce() {
+      if (valvesF5DomBuilt) return;
+      const modGrid = document.getElementById('mod-valves-grid');
+      modGrid.innerHTML = MODULATING_CONSOLE_LIST.map(item => `
+        <div class="bg-[#0d1117] border border-slate-700 rounded p-1.5 flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-1">
+            <div class="truncate">
+              <div class="flex items-center gap-1.5">
+                <span class="font-extrabold text-[10.5px] text-amber-400">${item.id}</span>
+                <span id="f5-badge-${item.id}" class="px-1.5 py-0.2 rounded bg-red-900 text-red-200 font-mono-tech text-[8.5px] font-bold">CLOSED (0%)</span>
+              </div>
+              <div class="text-[8.5px] text-slate-300 truncate">${item.name}</div>
+            </div>
+            <!-- 3D-Beveled Rotating Handwheel SVG -->
+            <svg viewBox="0 0 36 36" class="w-8 h-8 shrink-0">
+              <defs>
+                <radialGradient id="hw-grad-${item.id}" cx="35%" cy="35%" r="70%">
+                  <stop offset="0%" stop-color="#93c5fd"/>
+                  <stop offset="55%" stop-color="#2563eb"/>
+                  <stop offset="100%" stop-color="#1e3a8a"/>
+                </radialGradient>
+              </defs>
+              <g id="f5-wheel-${item.id}" transform="rotate(0 18 18)">
+                <circle cx="18" cy="18" r="14" fill="none" stroke="url(#hw-grad-${item.id})" stroke-width="4"/>
+                <line x1="4" y1="18" x2="32" y2="18" stroke="#60a5fa" stroke-width="2.5"/>
+                <line x1="18" y1="4" x2="18" y2="32" stroke="#60a5fa" stroke-width="2.5"/>
+                <circle cx="18" cy="18" r="4.5" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5"/>
+              </g>
+            </svg>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1 my-1">
+            <button id="f5-c-${item.id}" onclick="cmdModValve('${item.id}', 'C')" class="btn-3d bg-red-950 text-red-200 font-extrabold text-[8.5px] py-1 rounded">C (CLOSE)</button>
+            <button id="f5-n-${item.id}" onclick="cmdModValve('${item.id}', 'N')" class="btn-3d bg-slate-600 text-white font-extrabold text-[8.5px] py-1 rounded">N (STOP)</button>
+            <button id="f5-o-${item.id}" onclick="cmdModValve('${item.id}', 'O')" class="btn-3d bg-emerald-950 text-emerald-200 font-extrabold text-[8.5px] py-1 rounded">O (OPEN)</button>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <span class="text-[8px] font-mono-tech text-slate-400">MAN:</span>
+            <input id="f5-slider-${item.id}" type="range" min="0" max="100" value="0" oninput="setModValveDirect('${item.id}', this.value)" class="flex-1"/>
+            <span id="f5-pct-${item.id}" class="w-8 text-right font-mono-tech text-[9.5px] font-bold text-cyan-300">0%</span>
+          </div>
+        </div>
+      `).join('');
+
+      const rcGrid = document.getElementById('rc-iso-grid');
+      rcGrid.innerHTML = RC_ISO_CONSOLE_LIST.map(rc => `
+        <div class="bg-white border border-slate-300 rounded p-1.5 flex flex-col justify-between shadow-sm">
+          <div class="text-[9.5px] font-extrabold text-slate-800 truncate mb-1">${rc.label}</div>
+          <div class="grid grid-cols-2 gap-1">
+            <button id="rc-close-${rc.id}" onclick="cmdRcIsoValve('${rc.id}', false)" class="btn-3d py-1 rounded bg-red-600 text-white font-extrabold text-[8.5px]">CLOSE</button>
+            <button id="rc-open-${rc.id}" onclick="cmdRcIsoValve('${rc.id}', true)" class="btn-3d py-1 rounded bg-slate-300 text-slate-700 font-extrabold text-[8.5px]">OPEN</button>
+          </div>
+        </div>
+      `).join('');
+
+      valvesF5DomBuilt = true;
+    }
+
+    function cmdModValve(id, cmd) {
+      const v = state.valves[id];
+      if (!v) return;
+      if (cmd !== 'N' && (state.msb.mainVolt < 400 || !state.msb.fdrCargo || state.ecr.hydPress < 100)) {
+        raiseAlarm('MOD_HYD', `${id} ACTUATOR LOCKED — ENERGIZE MSB FDR 3 & ECR HYDRAULIC PACK`);
+        return;
+      }
+      v.cmd = cmd;
+      renderValvesF5();
+    }
+
+    function setModValveDirect(id, pct) {
+      const v = state.valves[id];
+      if (!v) return;
+      v.cmd = 'N';
+      v.open = Math.max(0, Math.min(100, Number(pct)));
+      // Mirror COT Port Drop/Suction modulating valves to Cargo Tank branch valves
+      if (id === 'MV-101') state.valves['COT1P_V'].open = v.open > 0 ? 100 : 0;
+      if (id === 'MV-102') state.valves['COT2P_V'].open = v.open > 0 ? 100 : 0;
+      if (id === 'MV-103') state.valves['COT3P_V'].open = v.open > 0 ? 100 : 0;
+      if (id === 'MV-104') state.valves['COT4P_V'].open = v.open > 0 ? 100 : 0;
+      if (id === 'MV-105') state.valves['COT5P_V'].open = v.open > 0 ? 100 : 0;
+      if (id === 'MV-106') state.valves['COT6P_V'].open = v.open > 0 ? 100 : 0;
+      if (id === 'MV-201') state.valves['CO794P'].open = v.open;
+      if (id === 'MV-202') state.valves['CO797P'].open = v.open;
+      if (id === 'MV-203') state.valves['CO800P'].open = v.open;
+      renderValvesF5();
+    }
+
+    function cmdRcIsoValve(id, shouldOpen) {
+      if (state.msb.mainVolt < 400 || !state.msb.fdrCargo || state.ecr.hydPress < 100) {
+        raiseAlarm('RC_HYD', `RC VALVE ${id} LOCKED — ENERGIZE MSB FDR 3 & ECR HYDRAULIC PACK`);
+        return;
+      }
+      if (state.valves[id]) {
+        state.valves[id].open = shouldOpen ? 100 : 0;
+      }
+      renderValvesF5();
+    }
+
+    // ============================================================================
+    // 7. CCR: IGS CONTROL PANEL INTERACTIONS
+    // ============================================================================
+    function checkIgsPower() {
+      if (state.msb.mainVolt < 400 || !state.msb.fdrIgs) {
+        raiseAlarm('IGS_PWR', 'IGS PANEL UNPOWERED — ENERGIZE MSB MAIN BUS & FDR 2 (INERT GAS SYSTEM)');
+        return false;
+      }
+      return true;
+    }
+
+    function toggleIgsSelect(selKey) {
+      if (!checkIgsPower()) return;
+      state.igs[selKey] = !state.igs[selKey];
+      const on = state.igs[selKey];
+      if (selKey === 'selBoiler1') state.valves['IG_B1_UP'].open = on ? 100 : 0;
+      if (selKey === 'selBoiler2') state.valves['IG_B2_UP'].open = on ? 100 : 0;
+      if (selKey === 'selBlower1') {
+        state.valves['IG_BLW1_IN'].open = on ? 100 : 0;
+        state.valves['IG_BLW1_OUT'].open = on ? 100 : 0;
+      }
+      if (selKey === 'selBlower2') {
+        state.valves['IG_BLW2_IN'].open = on ? 100 : 0;
+        state.valves['IG_BLW2_OUT'].open = on ? 100 : 0;
+      }
+      if (selKey === 'selGi515f') state.valves['GI515F'].open = on ? 100 : 0;
+      if (selKey === 'selGi517f') state.valves['GI517F'].open = on ? 100 : 0;
+      renderCcrIgs();
+    }
+
+    function toggleIgsButton(btnKey) {
+      if (!checkIgsPower()) return;
+      if (btnKey === 'tugMode') {
+        state.igs.tugMode = !state.igs.tugMode;
+        if (!state.igs.tugMode) state.igs.tugRunning = false;
+      } else if (btnKey === 'tugAuto' || btnKey === 'tugLocal') {
+        if (!state.igs.tugMode) {
+          raiseAlarm('IGS_TUG', 'PRESS [SELECT TUG MODE] BEFORE STARTING TOPPING-UP GENERATOR');
+          return;
+        }
+        if (!state.igs.selBlower1 && !state.igs.selBlower2) {
+          state.igs.selBlower1 = true;
+          state.valves['IG_BLW1_IN'].open = 100;
+          state.valves['IG_BLW1_OUT'].open = 100;
+        }
+        state.igs.tugRunning = true;
+        state.igs.fgStart = false;
+        state.valves['IG_TUG_FO'].open = 100;
+        state.valves['IG_TUG_AIR'].open = 100;
+        state.valves['IG_TUG_SW'].open = 100;
+        state.valves['IG_TUG_OUT'].open = 100;
+        state.valves['IG_DWS_IN'].open = 100;
+        state.valves['IG_DECK_OUT'].open = 100;
+        if (!state.igs.selGi515f && !state.igs.selGi517f) {
+          state.igs.selGi515f = true;
+          state.valves['GI515F'].open = 100;
+        }
+        if (state.igs.capacitySet === 0) state.igs.capacitySet = 75;
+        if (state.igs.deckPressSet === 0) state.igs.deckPressSet = 10;
+      } else if (btnKey === 'fgStart') {
+        const boilerReady = (state.igs.selBoiler1 && state.ecr.b1Firing) || (state.igs.selBoiler2 && state.ecr.b2Firing);
+        const blowerSel = state.igs.selBlower1 || state.igs.selBlower2;
+        if (!boilerReady) {
+          raiseAlarm('IGS_FG', 'SELECT & FIRE BOILER 1 OR 2 BEFORE STARTING FLUE GAS SYSTEM');
+          return;
+        }
+        if (state.ecr.swPress < 1.5) {
+          raiseAlarm('IGS_SW', 'START ECR SEA WATER COOLING PUMP FOR SCRUBBER FIRST');
+          return;
+        }
+        if (!blowerSel) {
+          raiseAlarm('IGS_BLW', 'SELECT I.G. BLOWER 1 OR BLOWER 2 FIRST');
+          return;
+        }
+        state.igs.fgStart = !state.igs.fgStart;
+        if (state.igs.fgStart) {
+          state.igs.tugRunning = false;
+          state.valves['IG_SCRUB_SW'].open = 100;
+          state.valves['IG_SCRUB_OUT'].open = 100;
+          state.valves['IG_DWS_IN'].open = 100;
+          state.valves['IG_DECK_OUT'].open = 100;
+          if (!state.igs.selGi515f && !state.igs.selGi517f) {
+            state.igs.selGi515f = true;
+            state.valves['GI515F'].open = 100;
+          }
+          if (state.igs.capacitySet === 0) state.igs.capacitySet = 75;
+          if (state.igs.deckPressSet === 0) state.igs.deckPressSet = 10;
+        }
+      } else if (btnKey === 'airVentStart') {
+        if (!state.igs.selBlower1 && !state.igs.selBlower2) {
+          raiseAlarm('IGS_BLW', 'SELECT I.G. BLOWER 1 OR BLOWER 2 BEFORE STARTING AIR VENT');
+          return;
+        }
+        state.igs.airVentStart = !state.igs.airVentStart;
+        if (state.igs.airVentStart) {
+          state.igs.fgStart = false;
+          state.igs.tugRunning = false;
+          state.valves['IG_DWS_IN'].open = 100;
+          state.valves['IG_DECK_OUT'].open = 100;
+          if (state.igs.capacitySet === 0) state.igs.capacitySet = 60;
+          if (state.igs.deckPressSet === 0) state.igs.deckPressSet = 8;
+        }
+      }
+      renderCcrIgs();
+    }
+
+    function stopIgsAll() {
+      state.igs.fgStart = false;
+      state.igs.tugRunning = false;
+      state.igs.airVentStart = false;
+      state.igs.blower1Running = false;
+      state.igs.blower2Running = false;
+      renderCcrIgs();
+    }
+
+    function adjustIgsSetpoint(key, delta) {
+      if (!checkIgsPower()) return;
+      const maxVal = key === 'capacitySet' ? 100 : 25;
+      state.igs[key] = Math.max(0, Math.min(maxVal, state.igs[key] + delta));
+      renderCcrIgs();
+    }
+
+    function toggleIgsWash(num) {
+      if (!checkIgsPower()) return;
+      const running = num === 1 ? state.igs.blower1Running : state.igs.blower2Running;
+      if (running) {
+        raiseAlarm('IGS_WASH', `STOP BLOWER ${num} BEFORE ACTIVATING REMOTE WATER WASH`);
+        return;
+      }
+      if (num === 1) state.igs.wash1 = !state.igs.wash1;
+      if (num === 2) state.igs.wash2 = !state.igs.wash2;
+      renderCcrIgs();
+    }
+
+    function controlDwsPump(num, on) {
+      if (on && !checkIgsPower()) return;
+      if (num === 1) {
+        state.igs.dws1Running = on;
+        if (on) state.valves['IG_DWS_P1_V'].open = 100;
+      } else {
+        state.igs.dws2Running = on;
+        if (on) state.valves['IG_DWS_P2_V'].open = 100;
+      }
+      renderCcrIgs();
+    }
+
+    function toggleDwsAuto(num) {
+      if (!checkIgsPower()) return;
+      if (num === 1) state.igs.dws1Auto = !state.igs.dws1Auto;
+      if (num === 2) state.igs.dws2Auto = !state.igs.dws2Auto;
+      renderCcrIgs();
+    }
+
+    function toggleIgsSteamClean() {
+      if (!checkIgsPower()) return;
+      state.valves['IG_STEAM_CLEAN'].open = state.valves['IG_STEAM_CLEAN'].open > 0 ? 0 : 100;
+      renderCcrIgs();
+    }
+
+    // ============================================================================
+    // 8. BALLAST PUMPS & TERMINAL CONTROLS
+    // ============================================================================
+    function controlBallastPump(num) {
+      if (state.msb.mainVolt < 400 || !state.msb.fdrBallast) {
+        raiseAlarm('BAL_PWR', `BALLAST PUMP ${num} BLOCKED — ENERGIZE MSB MAIN BUS & FDR 4 (BALLAST)`);
+        return;
+      }
+      if (num === 1) state.ballast.bp1Running = !state.ballast.bp1Running;
+      if (num === 2) state.ballast.bp2Running = !state.ballast.bp2Running;
+      renderSysBallast();
+    }
+
+    function setTerminalMode(mode) {
+      state.terminal.mode = mode;
+      syncTerminalModalUI();
+      renderActiveView(true);
+    }
+
+    function setTerminalRate(val) {
+      state.terminal.rateMtHr = Number(val);
+      syncTerminalModalUI();
+    }
+
+    function toggleTerminalFlow() {
+      state.terminal.shoreValveOpen = !state.terminal.shoreValveOpen;
+      syncTerminalModalUI();
+      renderActiveView(true);
+    }
+
+    function syncTerminalModalUI() {
+      const m = state.terminal.mode;
+      document.getElementById('btn-mode-idle').className = `btn-3d py-2 rounded font-extrabold ${m === 'IDLE' ? 'bg-amber-600 text-white' : 'bg-slate-600 text-white'}`;
+      document.getElementById('btn-mode-load').className = `btn-3d py-2 rounded font-extrabold ${m === 'LOADING' ? 'bg-emerald-700 text-white' : 'bg-slate-600 text-white'}`;
+      document.getElementById('btn-mode-disch').className = `btn-3d py-2 rounded font-extrabold ${m === 'DISCHARGING' ? 'bg-sky-700 text-white' : 'bg-slate-600 text-white'}`;
+      document.getElementById('term-rate-label').textContent = `${state.terminal.rateMtHr.toLocaleString()} MT/hr`;
+      document.getElementById('term-rate-slider').value = state.terminal.rateMtHr;
+
+      const btnFlow = document.getElementById('btn-term-ready');
+      if (state.terminal.shoreValveOpen) {
+        btnFlow.className = 'btn-3d px-3 py-1.5 rounded bg-emerald-700 text-white font-extrabold';
+        btnFlow.textContent = 'SHORE VALVE: OPEN (FLOWING)';
+      } else {
+        btnFlow.className = 'btn-3d px-3 py-1.5 rounded bg-red-700 text-white font-extrabold';
+        btnFlow.textContent = 'SHORE VALVE: CLOSED';
+      }
+    }
+
+    // ============================================================================
+    // 9. UNIFIED VALVE & BLANK CLICK HANDLERS
+    // ============================================================================
+    function handleValveClick(valveId, evt) {
+      const v = state.valves[valveId];
+      if (!v) return;
+
+      if (v.type === 'RC') {
+        const isIgsValve = valveId.startsWith('IG') || valveId.startsWith('GI');
+        const hasPwr = isIgsValve
+          ? (state.msb.mainVolt >= 400 && state.msb.fdrIgs)
+          : (state.msb.mainVolt >= 400 && (state.msb.fdrCargo || state.msb.fdrBallast) && state.ecr.hydPress >= 100);
+
+        if (!hasPwr) {
+          raiseAlarm(
+            'VLV_LOCK',
+            isIgsValve
+              ? `RC VALVE ${valveId} LOCKED — ENERGIZE MSB FDR 2 (IGS)`
+              : `RC VALVE ${valveId} LOCKED — ENERGIZE MSB FDR 3/4 & ECR HYDRAULIC PACK`
+          );
+          return;
+        }
+
+        v.open = v.open > 0 ? 0 : 100;
+
+        // Keep CCR: IGS SELECT switches synchronized
+        if (valveId === 'IG_B1_UP') state.igs.selBoiler1 = v.open > 0;
+        if (valveId === 'IG_B2_UP') state.igs.selBoiler2 = v.open > 0;
+        if (valveId === 'IG_BLW1_IN' || valveId === 'IG_BLW1_OUT') {
+          state.igs.selBlower1 = state.valves['IG_BLW1_IN'].open > 0 && state.valves['IG_BLW1_OUT'].open > 0;
+        }
+        if (valveId === 'IG_BLW2_IN' || valveId === 'IG_BLW2_OUT') {
+          state.igs.selBlower2 = state.valves['IG_BLW2_IN'].open > 0 && state.valves['IG_BLW2_OUT'].open > 0;
+        }
+        if (valveId === 'GI515F') state.igs.selGi515f = v.open > 0;
+        if (valveId === 'GI517F') state.igs.selGi517f = v.open > 0;
+
+        playTone(780, 0.05);
+        renderActiveView(true);
+      } else if (v.type === 'MOD') {
+        activeModulatingValveId = valveId;
+        const pop = document.getElementById('modulating-popover');
+        document.getElementById('mod-valve-id').textContent = `MODULATING VALVE: ${valveId}`;
+        document.getElementById('mod-valve-pct').textContent = `${v.open}%`;
+        document.getElementById('mod-valve-slider').value = v.open;
+
+        const x = evt ? Math.min(window.innerWidth - 270, Math.max(12, evt.clientX - 120)) : 400;
+        const y = evt ? Math.min(window.innerHeight - 190, Math.max(52, evt.clientY - 70)) : 240;
+        pop.style.left = `${x}px`;
+        pop.style.top = `${y}px`;
+        pop.classList.remove('hidden');
+      }
+    }
+
+    function setModulatingValveFromSlider(val) {
+      if (!activeModulatingValveId) return;
+      const pct = Math.max(0, Math.min(100, Number(val)));
+      state.valves[activeModulatingValveId].open = pct;
+      document.getElementById('mod-valve-pct').textContent = `${pct}%`;
+      document.getElementById('mod-valve-slider').value = pct;
+      renderActiveView(true);
+    }
+
+    function closeModulatingPopover() {
+      document.getElementById('modulating-popover').classList.add('hidden');
+      activeModulatingValveId = null;
+    }
+
+    function toggleBlank(blankKey) {
+      state.blanks[blankKey] = !state.blanks[blankKey];
+      playTone(640, 0.06);
+      renderActiveView(true);
+    }
+
+    // ============================================================================
+    // 10. REAL-TIME PHYSICS LOOP (ELECTRICAL, STEAM, IGS, CARGO & BALLAST)
+    // ============================================================================
+    function stepSimulationPhysics(dt) {
+      state.simSeconds += dt;
+
+      // 1. MSB Electrical Physics
+      const m = state.msb;
+      m.emcyVolt = (m.edgRunning && m.edgAcb) ? 440 : 0;
+      m.emcyHz = m.emcyVolt > 0 ? 60.0 : 0.0;
+
+      const dg1Online = m.dg1Running && m.dg1Acb;
+      const dg2Online = m.dg2Running && m.dg2Acb;
+      m.mainVolt = (dg1Online || dg2Online) ? 440 : (m.busTie && m.emcyVolt >= 400 ? 440 : 0);
+      m.mainHz = m.mainVolt > 0 ? 60.0 : 0.0;
+
+      if (m.mainVolt === 0) {
+        m.fdrEcr = false;
+        m.fdrIgs = false;
+        m.fdrCargo = false;
+        m.fdrBallast = false;
+      }
+
+      let loadKw = m.mainVolt > 0 ? 180 : 0;
+      if (state.ecr.swp1) loadKw += 95;
+      if (state.ecr.swp2) loadKw += 95;
+      if (state.ecr.hyd1) loadKw += 110;
+      if (state.ecr.hyd2) loadKw += 110;
+      if (state.ecr.prFan) loadKw += 45;
+      if (state.igs.blower1Running) loadKw += 210;
+      if (state.igs.blower2Running) loadKw += 210;
+      if (state.igs.dws1Running) loadKw += 55;
+      if (state.igs.dws2Running) loadKw += 55;
+      if (state.ballast.bp1Running) loadKw += 260;
+      if (state.ballast.bp2Running) loadKw += 260;
+      m.totalKw = loadKw;
+
+      // 2. ECR Steam, SW Cooling & Hydraulics
+      const e = state.ecr;
+      if (!m.fdrEcr) {
+        e.b1Firing = false;
+        e.b2Firing = false;
+        e.swp1 = false;
+        e.swp2 = false;
+        e.prFan = false;
+        e.hyd1 = false;
+        e.hyd2 = false;
+      }
+      e.b1Press = e.b1Firing ? Math.min(16.5, e.b1Press + 1.8 * dt) : Math.max(0, e.b1Press - 0.6 * dt);
+      e.b2Press = e.b2Firing ? Math.min(16.5, e.b2Press + 1.8 * dt) : Math.max(0, e.b2Press - 0.6 * dt);
+      e.steamPress = Math.max(e.b1Press, e.b2Press);
+
+      const targetSw = (e.swp1 ? 2.4 : 0) + (e.swp2 ? 1.2 : 0);
+      e.swPress += (targetSw - e.swPress) * Math.min(1, 3 * dt);
+
+      const targetHyd = (e.hyd1 ? 145 : 0) + (e.hyd2 ? 40 : 0);
+      e.hydPress += (targetHyd - e.hydPress) * Math.min(1, 3 * dt);
+
+      // 3. Motorized Modulating Valve Slewing (C / N / O)
+      Object.values(state.valves).forEach(v => {
+        if (v.type === 'MOD' && v.cmd !== 'N') {
+          if (v.cmd === 'O') {
+            v.open = Math.min(100, +(v.open + 22 * dt).toFixed(0));
+            if (v.open >= 100) v.cmd = 'N';
+          } else if (v.cmd === 'C') {
+            v.open = Math.max(0, +(v.open - 22 * dt).toFixed(0));
+            if (v.open <= 0) v.cmd = 'N';
+          }
+          setModValveDirect(v.id, v.open);
+        }
+      });
+
+      // 4. Inert Gas System (IGS) Physics
+      const igs = state.igs;
+      const igsHasPwr = m.mainVolt >= 400 && m.fdrIgs;
+      if (!igsHasPwr) {
+        igs.fgStart = false;
+        igs.tugRunning = false;
+        igs.airVentStart = false;
+        igs.dws1Running = false;
+        igs.dws2Running = false;
+      }
+
+      if (igs.dws1Running || igs.dws2Running) {
+        igs.dwsLevel = Math.min(82, igs.dwsLevel + 12 * dt);
+      } else {
+        igs.dwsLevel = Math.max(20, igs.dwsLevel - 4 * dt);
+      }
+
+      const b1Path = igs.selBlower1 && state.valves['IG_BLW1_IN'].open > 0 && state.valves['IG_BLW1_OUT'].open > 0;
+      const b2Path = igs.selBlower2 && state.valves['IG_BLW2_IN'].open > 0 && state.valves['IG_BLW2_OUT'].open > 0;
+      const igsActive = igsHasPwr && (igs.fgStart || igs.tugRunning || igs.airVentStart);
+
+      igs.blower1Running = igsActive && b1Path;
+      igs.blower2Running = igsActive && b2Path;
+
+      if (igsActive && (igs.blower1Running || igs.blower2Running)) {
+        const capFactor = Math.max(0.25, igs.capacitySet / 100);
+        igs.pi220Kpa = +(18.5 * capFactor).toFixed(1);
+        igs.ti188DegC = igs.airVentStart ? 26 : 34;
+        igs.o2Percent = igs.airVentStart ? 20.9 : (igs.tugRunning ? 2.8 : 3.6);
+
+        const dwsOutOpen = state.valves['IG_DWS_IN'].open > 0 && state.valves['IG_DECK_OUT'].open > 0 && igs.dwsLevel >= 30;
+        const ventBleed = ((state.valves['GI501F'].open + state.valves['GI502F'].open) / 200) +
+                          (state.valves['GI501F_TOP'].open > 0 ? 0.35 : 0) +
+                          (state.valves['GI502F_TOP'].open > 0 ? 0.35 : 0);
+        const deckTarget = Math.max(0, (igs.deckPressSet > 0 ? igs.deckPressSet : 10) * Math.max(0.15, 1 - ventBleed * 0.7));
+
+        state.flowPaths.igGenToDeck = dwsOutOpen && (state.valves['GI515F'].open > 0 || state.valves['GI517F'].open > 0);
+        igs.mainLineKpa = (dwsOutOpen && state.valves['GI515F'].open > 0) ? +deckTarget.toFixed(1) : 0;
+        igs.secLineKpa = (dwsOutOpen && state.valves['GI517F'].open > 0) ? +deckTarget.toFixed(1) : 0;
+        igs.deckFlowM3h = state.flowPaths.igGenToDeck ? Math.round(3600 * capFactor) : 0;
+      } else {
+        igs.pi220Kpa = Math.max(0, +(igs.pi220Kpa - 3.0 * dt).toFixed(1));
+        igs.ti188DegC = 24;
+        igs.mainLineKpa = Math.max(0, +(igs.mainLineKpa - 1.5 * dt).toFixed(1));
+        igs.secLineKpa = Math.max(0, +(igs.secLineKpa - 1.5 * dt).toFixed(1));
+        igs.deckFlowM3h = 0;
+        state.flowPaths.igGenToDeck = false;
+      }
+
+      // 5. Cargo Oil Pumps & Loading / Discharging Network Physics
+      solveCargoAndBallastPhysics(dt);
+    }
+
+    function solveCargoAndBallastPhysics(dt) {
+      const v = state.valves;
+      const fp = state.flowPaths;
+
+      // Manifold lines aligned when blank is removed and manifold valve is open
+      const redManOpen = !state.blanks.MAN1_BLANK && v['DK_MAN1_V'].open > 0;
+      const yelManOpen = !state.blanks.MAN2_BLANK && v['DK_MAN2_V'].open > 0;
+      const grnManOpen = !state.blanks.MAN3_BLANK && v['DK_MAN3_V'].open > 0;
+
+      // Tank suction/drop buses aligned
+      const redTankBus = v['DK_RED_MSTR'].open > 0 && v['CO549P'].open > 0;
+      const yelTankBus = v['DK_YEL_MSTR'].open > 0 && v['CO546P'].open > 0;
+      const grnTankBus = v['DK_GRN_MSTR'].open > 0 && v['CO547P'].open > 0;
+
+      // Identify open cargo tanks
+      const openTanks = TANK_KEYS.filter(k => {
+        const vKey = k === 'SLOPP' ? 'SLOPP_V' : k === 'SLOPS' ? 'SLOPS_V' :
+                     k.endsWith('P') ? `COT${k[3]}P_V` : `COT${k[3]}SB_V`;
+        return v[vKey] && v[vKey].open > 0;
+      });
+
+      // Update Cargo Oil Pumps 1, 2, 3
+      let totalPumpFlowM3h = 0;
+      [1, 2, 3].forEach(num => {
+        const p = state.cargoPumps[num];
+        const sucId = num === 1 ? 'CO555P' : num === 2 ? 'CO556P' : 'CO557P';
+        const disIsoId = num === 1 ? 'CO574P' : num === 2 ? 'CO575P' : 'CO576P';
+        const disModId = num === 1 ? 'CO794P' : num === 2 ? 'CO797P' : 'CO800P';
+
+        if (!p.running || state.ecr.steamPress < 10.0 || !state.msb.fdrCargo) {
+          p.running = false;
+          p.rpm = Math.max(0, p.rpm - 280 * dt);
+          p.suctionBar = 0;
+          p.dischargeBar = 0;
+          p.flowM3h = 0;
+          p.loadPct = 0;
+          p.brgTemp = Math.max(36.0, +(p.brgTemp - 0.5 * dt).toFixed(1));
+          p.casTemp = Math.max(34.0, +(p.casTemp - 0.5 * dt).toFixed(1));
+        } else {
+          p.rpm += (p.targetRpm - p.rpm) * Math.min(1, 2.5 * dt);
+          const rpmRatio = p.rpm / 1500;
+          const sucOpen = v[sucId].open > 0;
+          const disPct = v[disIsoId].open > 0 ? Math.max(0.15, v[disModId].open / 100) : 0;
+
+          p.suctionBar = sucOpen ? +(0.35 - 0.45 * rpmRatio).toFixed(2) : +(-0.85 * rpmRatio).toFixed(2);
+          p.dischargeBar = +(12.8 * rpmRatio * (disPct > 0 ? 0.85 : 1.15)).toFixed(2);
+          p.flowM3h = (sucOpen && disPct > 0 && openTanks.length > 0) ? Math.round(3200 * rpmRatio * disPct) : 0;
+          p.loadPct = Math.round(rpmRatio * 100);
+          p.brgTemp = +(36.0 + 26.0 * rpmRatio).toFixed(1);
+          p.casTemp = +(34.0 + 31.0 * rpmRatio).toFixed(1);
+          totalPumpFlowM3h += p.flowM3h;
+        }
+      });
+
+      // Reset flow path flags
+      fp.redTankToPump = false; fp.yelTankToPump = false; fp.grnTankToPump = false;
+      fp.redPumpToManifold = false; fp.yelPumpToManifold = false; fp.grnPumpToManifold = false;
+
+      let liveCargoMtHr = 0;
+      const mode = state.terminal.mode;
+
+      if (mode === 'LOADING' && state.terminal.shoreValveOpen && openTanks.length > 0) {
+        const anyManOpen = redManOpen || yelManOpen || grnManOpen;
+        const anyTankBus = redTankBus || yelTankBus || grnTankBus;
+        if (anyManOpen && anyTankBus) {
+          liveCargoMtHr = state.terminal.rateMtHr;
+          fp.redPumpToManifold = redManOpen;
+          fp.yelPumpToManifold = yelManOpen;
+          fp.grnPumpToManifold = grnManOpen;
+          fp.redTankToPump = redTankBus;
+          fp.yelTankToPump = yelTankBus;
+          fp.grnTankToPump = grnTankBus;
+
+          const mtPerTank = (liveCargoMtHr / 3600) * dt * 18 / openTanks.length; // accelerated sim scale
+          openTanks.forEach(k => {
+            const t = state.cargoTanks[k];
+            t.mt = Math.min(t.capMt, t.mt + mtPerTank);
+            t.pct = +((t.mt / t.capMt) * 100).toFixed(1);
+            if (t.pct >= 98.0) raiseAlarm(`HI_${k}`, `HIGH LEVEL ALARM (98%): ${k} NEAR CAPACITY!`);
+          });
+        }
+      } else if (mode === 'DISCHARGING' && totalPumpFlowM3h > 0 && openTanks.length > 0) {
+        const anyManOpen = redManOpen || yelManOpen || grnManOpen;
+        const anyTankBus = redTankBus || yelTankBus || grnTankBus;
+        if (anyManOpen && anyTankBus) {
+          liveCargoMtHr = Math.round(totalPumpFlowM3h * 0.86);
+          fp.redTankToPump = redTankBus;
+          fp.yelTankToPump = yelTankBus;
+          fp.grnTankToPump = grnTankBus;
+          fp.redPumpToManifold = redManOpen;
+          fp.yelPumpToManifold = yelManOpen;
+          fp.grnPumpToManifold = grnManOpen;
+
+          const mtPerTank = (liveCargoMtHr / 3600) * dt * 18 / openTanks.length;
+          openTanks.forEach(k => {
+            const t = state.cargoTanks[k];
+            t.mt = Math.max(0, t.mt - mtPerTank);
+            t.pct = +((t.mt / t.capMt) * 100).toFixed(1);
+          });
+        }
+      }
+      state.terminal.liveFlowMtHr = liveCargoMtHr;
+
+      // 6. Ballast / Deballast Physics
+      const bpCount = (state.ballast.bp1Running ? 1 : 0) + (state.ballast.bp2Running ? 1 : 0);
+      const seaChestOpen = v['BW01P'].open > 0 || v['BW02S'].open > 0;
+      const overboardOpen = v['BW03P'].open > 0;
+      const balInOpen = v['BW_BAL_IN'].open > 0;
+      const debalOutOpen = v['BW_DEBAL_OUT'].open > 0;
+
+      const openWbts = WBT_KEYS.filter(k => {
+        const vId = k === 'FPT' ? 'BWFPT' : k === 'APT' ? 'BWAPT' : `BW${k[3]}${k[4]}`;
+        return v[vId] && v[vId].open > 0;
+      });
+
+      state.ballast.mode = 'IDLE';
+      state.ballast.flowMtHr = 0;
+
+      if (bpCount > 0 && openWbts.length > 0) {
+        if (seaChestOpen && balInOpen && !debalOutOpen) {
+          // Ballasting (taking sea water into WBTs)
+          state.ballast.mode = 'BALLASTING';
+          state.ballast.flowMtHr = bpCount * 1600;
+          const mtPerWbt = (state.ballast.flowMtHr / 3600) * dt * 18 / openWbts.length;
+          openWbts.forEach(k => {
+            const w = state.ballastTanks[k];
+            w.mt = Math.min(w.capMt, w.mt + mtPerWbt);
+            w.pct = +((w.mt / w.capMt) * 100).toFixed(1);
+          });
+        } else if (debalOutOpen && overboardOpen && !balInOpen) {
+          // Deballasting (pumping WBTs overboard)
+          state.ballast.mode = 'DEBALLASTING';
+          state.ballast.flowMtHr = bpCount * 1600;
+          const mtPerWbt = (state.ballast.flowMtHr / 3600) * dt * 18 / openWbts.length;
+          openWbts.forEach(k => {
+            const w = state.ballastTanks[k];
+            w.mt = Math.max(0, w.mt - mtPerWbt);
+            w.pct = +((w.mt / w.capMt) * 100).toFixed(1);
+          });
+        }
+      }
+
+      // 7. Hydrostatic Stability (Total MT, Drafts, Trim, Heel)
+      let totalCargo = 0, portMoment = 0, stbdMoment = 0, fwdMoment = 0, aftMoment = 0;
+      TANK_KEYS.forEach(k => {
+        const t = state.cargoTanks[k];
+        totalCargo += t.mt;
+        if (k.endsWith('P')) portMoment += t.mt;
+        else stbdMoment += t.mt;
+        const bay = k.startsWith('SLOP') ? 6 : Number(k[3]);
+        if (bay <= 3) fwdMoment += t.mt * (4 - bay);
+        else aftMoment += t.mt * (bay - 3);
+      });
+
+      let totalBallast = 0;
+      WBT_KEYS.forEach(k => {
+        const w = state.ballastTanks[k];
+        totalBallast += w.mt;
+        if (k.endsWith('P')) portMoment += w.mt * 1.1;
+        if (k.endsWith('S')) stbdMoment += w.mt * 1.1;
+        if (k === 'FPT') fwdMoment += w.mt * 3.5;
+        else if (k === 'APT') aftMoment += w.mt * 3.5;
+        else {
+          const bay = Number(k[3]);
+          if (bay <= 3) fwdMoment += w.mt * (4 - bay);
+          else aftMoment += w.mt * (bay - 3);
+        }
+      });
+
+      state.hydro.totalCargoMt = Math.round(totalCargo);
+      state.hydro.totalBallastMt = Math.round(totalBallast);
+      const meanDraft = 4.6 + (totalCargo + totalBallast) / 5800;
+      const trim = +((fwdMoment - aftMoment) / 18000 - 0.85).toFixed(2);
+      state.hydro.trim = trim;
+      state.hydro.fwdDraft = +(meanDraft + trim / 2).toFixed(2);
+      state.hydro.aftDraft = +(meanDraft - trim / 2).toFixed(2);
+      state.hydro.heelDeg = +((stbdMoment - portMoment) / 2800).toFixed(1);
+    }
+
+    // ============================================================================
+    // 11. SVG SCHEMATIC COMPONENT HELPERS (3D BEVELED VALVES & BLANKS)
+    // ============================================================================
+    function svgValve3D(id, x, y, vertical = false, label = '') {
+      const v = state.valves[id];
+      if (!v) return '';
+      const isOpen = v.open > 0;
+      const rot = vertical ? 90 : 0;
+
+      if (v.type === 'RC') {
+        const fill = isOpen ? '#22c55e' : '#ef4444';
+        const stroke = isOpen ? '#14532d' : '#7f1d1d';
+        return `
+          <g class="valve-node" transform="translate(${x}, ${y})" onclick="handleValveClick('${id}', event)">
+            <g transform="rotate(${rot})">
+              <polygon points="-10,-7 0,0 -10,7" fill="${fill}" stroke="${stroke}" stroke-width="1.3"/>
+              <polygon points="10,-7 0,0 10,7" fill="${fill}" stroke="${stroke}" stroke-width="1.3"/>
+              <rect x="-5" y="-12" width="10" height="7" rx="1" fill="${fill}" stroke="#0f172a" stroke-width="1.2"/>
+              <line x1="0" y1="0" x2="0" y2="-5" stroke="#0f172a" stroke-width="1.5"/>
+            </g>
+            ${label ? `<text x="0" y="${vertical ? 18 : -14}" text-anchor="middle" font-size="7" font-family="monospace" font-weight="bold" fill="#1e293b">${label}</text>` : ''}
+          </g>
+        `;
+      } else {
+        const wheelAngle = (v.open / 100) * 360;
+        const fill = isOpen ? '#38bdf8' : '#94a3b8';
+        return `
+          <g class="valve-node" transform="translate(${x}, ${y})" onclick="handleValveClick('${id}', event)">
+            <g transform="rotate(${rot})">
+              <polygon points="-10,-7 0,0 -10,7" fill="${fill}" stroke="#0f172a" stroke-width="1.3"/>
+              <polygon points="10,-7 0,0 10,7" fill="${fill}" stroke="#0f172a" stroke-width="1.3"/>
+              <line x1="0" y1="0" x2="0" y2="-11" stroke="#0f172a" stroke-width="1.6"/>
+              <g transform="translate(0, -11) rotate(${wheelAngle})">
+                <circle cx="0" cy="0" r="6" fill="#2563eb" stroke="#f8fafc" stroke-width="1.3"/>
+                <line x1="-5" y1="0" x2="5" y2="0" stroke="#ffffff" stroke-width="1.3"/>
+              </g>
+            </g>
+            <text x="0" y="16" text-anchor="middle" font-size="6.8" font-family="monospace" font-weight="bold" fill="#0369a1">${v.open}%</text>
+          </g>
+        `;
+      }
+    }
+
+    function svgBlankFlange(blankKey, x, y, tag = 'BLANK') {
+      const installed = state.blanks[blankKey];
+      return `
+        <g class="valve-node" transform="translate(${x}, ${y})" onclick="toggleBlank('${blankKey}')">
+          <rect x="-14" y="-9" width="28" height="18" rx="2" fill="${installed ? '#facc15' : '#22c55e'}" stroke="#0f172a" stroke-width="1.5"/>
+          <text x="0" y="2.5" text-anchor="middle" font-size="6.5" font-weight="extrabold" fill="#0f172a">${installed ? tag : 'OPEN'}</text>
+        </g>
+      `;
+    }
+
+    function svgSelectBtn(selKey, x, y, text = 'SELECT') {
+      const active = state.igs[selKey];
+      return `
+        <g class="valve-node" transform="translate(${x}, ${y})" onclick="toggleIgsSelect('${selKey}')">
+          <rect x="0" y="0" width="38" height="15" rx="2" fill="${active ? '#22c55e' : '#334155'}" stroke="#0f172a" stroke-width="1.3"/>
+          <text x="19" y="10" text-anchor="middle" font-size="7" font-weight="extrabold" fill="${active ? '#052e16' : '#f8fafc'}">${text}</text>
+        </g>
+      `;
+    }
+
+    // ============================================================================
+    // 12. VIEW RENDERERS (10 TABS + OBJECTIVES)
+    // ============================================================================
+    function renderActiveView(forceRebuild = false) {
+      // Clock
+      const hrs = String(Math.floor(state.simSeconds / 3600)).padStart(2, '0');
+      const mins = String(Math.floor((state.simSeconds % 3600) / 60)).padStart(2, '0');
+      const secs = String(Math.floor(state.simSeconds % 60)).padStart(2, '0');
+      document.getElementById('sim-clock').textContent = `${hrs}:${mins}:${secs}`;
+
+      if (activeTab === 'msb') renderMsb();
+      else if (activeTab === 'ecr') renderEcr();
+      else if (activeTab === 'ccr-pumps') renderCcrPumps();
+      else if (activeTab === 'ccr-igs') renderCcrIgs();
+      else if (activeTab === 'sys-pumproom') renderPumpRoomSvg();
+      else if (activeTab === 'sys-iggen') renderIgGenSvg();
+      else if (activeTab === 'sys-igdist') renderIgDistSvg();
+      else if (activeTab === 'sys-ballast') renderSysBallast();
+      else if (activeTab === 'cargo-tanks') renderCargoTanksSvg();
+      else if (activeTab === 'valves-f5') renderValvesF5();
+    }
+
+    function renderMsb() {
+      const m = state.msb;
+      const emEl = document.getElementById('msb-emcy-volt');
+      emEl.textContent = `${m.emcyVolt} V`;
+      emEl.className = `font-mono-tech text-[18px] font-extrabold ${m.emcyVolt >= 400 ? 'text-emerald-700' : 'text-red-600'}`;
+      document.getElementById('msb-emcy-hz').textContent = `${m.emcyHz.toFixed(1)} Hz`;
+
+      const mnEl = document.getElementById('msb-main-volt');
+      mnEl.textContent = `${m.mainVolt} V`;
+      mnEl.className = `font-mono-tech text-[18px] font-extrabold ${m.mainVolt >= 400 ? 'text-emerald-700' : 'text-red-600'}`;
+      document.getElementById('msb-main-hz').textContent = `${m.mainHz.toFixed(1)} Hz`;
+
+      document.getElementById('msb-total-kw').textContent = `${m.totalKw} kW`;
+      const capKw = (m.dg1Acb ? 1200 : 0) + (m.dg2Acb ? 1200 : 0) + (m.edgAcb ? 350 : 0);
+      const pct = capKw > 0 ? Math.round((m.totalKw / capKw) * 100) : 0;
+      document.getElementById('msb-load-pct').textContent = `${pct}% CAPACITY`;
+
+      const tieBtn = document.getElementById('btn-msb-bustie');
+      tieBtn.textContent = m.busTie ? 'CLOSED (TIED)' : 'OPEN (ISOLATED)';
+      tieBtn.className = `btn-3d w-full py-1.5 rounded font-extrabold text-[11px] text-white ${m.busTie ? 'bg-emerald-700' : 'bg-red-700'}`;
+
+      // Generators
+      const onlineCount = (m.dg1Acb ? 1 : 0) + (m.dg2Acb ? 1 : 0);
+      const kwShare = onlineCount > 0 ? Math.round(m.totalKw / onlineCount) : 0;
+
+      document.getElementById('edg-status').textContent = m.edgRunning ? 'RUNNING' : 'STOPPED';
+      document.getElementById('edg-volt').textContent = m.edgRunning ? '440 V' : '0 V';
+      document.getElementById('edg-hz').textContent = m.edgRunning ? '60.0 Hz' : '0.0 Hz';
+      document.getElementById('edg-rpm').textContent = m.edgRunning ? '1800' : '0';
+      document.getElementById('edg-kw').textContent = (m.edgAcb && onlineCount === 0) ? `${m.totalKw} kW` : '0 kW';
+      const edgAcbBtn = document.getElementById('btn-edg-acb');
+      edgAcbBtn.textContent = m.edgAcb ? 'ACB CLOSED' : 'ACB OPEN';
+      edgAcbBtn.className = `btn-3d font-extrabold text-[10.5px] py-2 rounded text-white ${m.edgAcb ? 'bg-emerald-700' : 'bg-slate-700'}`;
+
+      ['dg1', 'dg2'].forEach(k => {
+        const run = m[`${k}Running`];
+        const acb = m[`${k}Acb`];
+        document.getElementById(`${k}-status`).textContent = run ? 'RUNNING' : 'STOPPED';
+        document.getElementById(`${k}-volt`).textContent = run ? '440 V' : '0 V';
+        document.getElementById(`${k}-hz`).textContent = run ? '60.0 Hz' : '0.0 Hz';
+        document.getElementById(`${k}-rpm`).textContent = run ? '900' : '0';
+        document.getElementById(`${k}-kw`).textContent = acb ? `${kwShare} kW` : '0 kW';
+        const acbBtn = document.getElementById(`btn-${k}-acb`);
+        acbBtn.textContent = acb ? 'ACB CLOSED' : 'ACB OPEN';
+        acbBtn.className = `btn-3d font-extrabold text-[10.5px] py-2 rounded text-white ${acb ? 'bg-emerald-700' : 'bg-slate-700'}`;
+      });
+
+      // Feeders
+      const fdrMap = [
+        { id: 'fdr-ecr', key: 'fdrEcr', label: 'FDR 1: ECR AUX / SW / HYD' },
+        { id: 'fdr-igs', key: 'fdrIgs', label: 'FDR 2: INERT GAS SYSTEM' },
+        { id: 'fdr-cargo', key: 'fdrCargo', label: 'FDR 3: CARGO PUMPS & RC VLV' },
+        { id: 'fdr-ballast', key: 'fdrBallast', label: 'FDR 4: BALLAST & DECK MACH' }
+      ];
+      fdrMap.forEach(f => {
+        const on = m[f.key];
+        const btn = document.getElementById(f.id);
+        btn.className = `btn-3d py-2 px-2 rounded font-extrabold text-[10.5px] flex justify-between items-center text-white ${on ? 'bg-emerald-700' : 'bg-red-800'}`;
+        btn.innerHTML = `<span>${f.label}</span><span class="font-mono-tech">${on ? 'ON' : 'OFF'}</span>`;
+      });
+    }
+
+    function renderEcr() {
+      const e = state.ecr;
+      document.getElementById('ecr-steam-press').textContent = `${e.steamPress.toFixed(1)} bar`;
+      document.getElementById('b1-state').textContent = e.b1Firing ? 'FIRING' : 'COLD / OFF';
+      document.getElementById('b1-press').textContent = e.b1Press.toFixed(1);
+      document.getElementById('b1-o2').textContent = e.b1Firing ? '3.5' : '20.9';
+
+      document.getElementById('b2-state').textContent = e.b2Firing ? 'FIRING' : 'COLD / OFF';
+      document.getElementById('b2-press').textContent = e.b2Press.toFixed(1);
+      document.getElementById('b2-o2').textContent = e.b2Firing ? '3.6' : '20.9';
+
+      const stmReady = document.getElementById('ecr-steam-ready');
+      if (e.steamPress >= 10.0) {
+        stmReady.textContent = `READY (${e.steamPress.toFixed(1)} bar)`;
+        stmReady.className = 'text-emerald-400 font-bold';
+      } else {
+        stmReady.textContent = `NOT READY (${e.steamPress.toFixed(1)} < 10.0 bar)`;
+        stmReady.className = 'text-red-400 font-bold';
+      }
+
+      document.getElementById('ecr-sw-press').textContent = `${e.swPress.toFixed(1)} bar`;
+      document.getElementById('swp1-state').textContent = e.swp1 ? 'RUNNING' : 'STOPPED';
+      document.getElementById('swp2-state').textContent = e.swp2 ? 'RUNNING' : 'STOPPED';
+      document.getElementById('prfan-state').textContent = e.prFan ? 'RUNNING' : 'STOPPED';
+      const swReady = document.getElementById('ecr-sw-ready');
+      swReady.textContent = e.swPress >= 1.5 ? `FLOW ACTIVE (${e.swPress.toFixed(1)} bar)` : 'NO FLOW (0.0 bar)';
+      swReady.className = e.swPress >= 1.5 ? 'text-emerald-400 font-bold' : 'text-red-400 font-bold';
+
+      document.getElementById('ecr-hyd-press').textContent = `${Math.round(e.hydPress)} bar`;
+      document.getElementById('hyd1-state').textContent = e.hyd1 ? 'RUNNING' : 'STOPPED';
+      document.getElementById('hyd2-state').textContent = e.hyd2 ? 'RUNNING' : 'STOPPED';
+      const hydReady = document.getElementById('ecr-hyd-ready');
+      hydReady.textContent = e.hydPress >= 100 ? `ENERGIZED (${Math.round(e.hydPress)} bar)` : 'LOCKED (0 bar)';
+      hydReady.className = e.hydPress >= 100 ? 'text-emerald-400 font-bold' : 'text-red-400 font-bold';
+    }
+
+    function renderCcrPumps() {
+      buildCopConsoleDomOnce();
+      const canStart = state.msb.mainVolt >= 400 && state.msb.fdrCargo && state.ecr.steamPress >= 10.0;
+      const banner = document.getElementById('cop-interlock-msg');
+      banner.textContent = canStart
+        ? `STEAM & POWER READY (${state.ecr.steamPress.toFixed(1)} BAR) — SELECT START ON PUMPS`
+        : `PREREQ: MSB FDR 3 (${state.msb.fdrCargo ? 'OK' : 'OFF'}) + ECR STEAM (${state.ecr.steamPress.toFixed(1)}/10.0 BAR)`;
+      banner.className = `font-mono-tech text-[10px] px-2 py-0.5 rounded font-bold ${canStart ? 'bg-emerald-900 text-emerald-300' : 'bg-slate-800 text-amber-300'}`;
+
+      [1, 2, 3].forEach(n => {
+        const p = state.cargoPumps[n];
+        const sucId = n === 1 ? 'CO555P' : n === 2 ? 'CO556P' : 'CO557P';
+        const modId = n === 1 ? 'CO794P' : n === 2 ? 'CO797P' : 'CO800P';
+        const sucOpen = state.valves[sucId].open > 0;
+        const modPct = state.valves[modId].open;
+
+        document.getElementById(`cop-${n}-alarm-lamp`).className = `w-8 h-8 rounded-full border-2 ${p.trip ? 'bg-red-600 border-red-900 animate-pulse' : 'bg-amber-600/40 border-amber-800'}`;
+        document.getElementById(`cop-${n}-ready-lamp`).className = `w-6 h-6 rounded border border-slate-600 ${canStart && !p.trip ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-emerald-950'}`;
+        document.getElementById(`cop-${n}-run-lamp`).className = `w-6 h-6 rounded border border-slate-600 ${p.running ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-emerald-950'}`;
+
+        const rpmAngle = -125 + (p.rpm / 1500) * 250;
+        document.getElementById(`cop-${n}-rpm-needle`).setAttribute('transform', `rotate(${rpmAngle} 50 44)`);
+        document.getElementById(`cop-${n}-rpm-digital`).textContent = p.rpm.toFixed(1);
+        document.getElementById(`cop-${n}-rpm-slider`).value = p.targetRpm;
+
+        const sucAngle = -35 + ((p.suctionBar + 1) / 4) * 110;
+        document.getElementById(`cop-${n}-suc-needle`).setAttribute('transform', `rotate(${sucAngle} 60 38)`);
+        document.getElementById(`cop-${n}-suc-val`).textContent = `${p.suctionBar.toFixed(2)} bar`;
+
+        const disAngle = -65 + (p.dischargeBar / 16) * 130;
+        document.getElementById(`cop-${n}-dis-needle`).setAttribute('transform', `rotate(${disAngle} 60 38)`);
+        document.getElementById(`cop-${n}-dis-val`).textContent = `${p.dischargeBar.toFixed(2)} bar`;
+
+        document.getElementById(`cop-${n}-load-bar`).style.height = `${p.loadPct}%`;
+        document.getElementById(`cop-${n}-load-pct`).textContent = p.loadPct;
+        document.getElementById(`cop-${n}-suc-txt`).textContent = sucOpen ? 'OPEN' : 'SHUT';
+        document.getElementById(`cop-${n}-mod-pct`).textContent = modPct;
+
+        const sucBadge = document.getElementById(`cop-${n}-suc-badge`);
+        sucBadge.className = `btn-3d px-2 py-1 rounded text-white font-extrabold text-[8.5px] ${sucOpen ? 'bg-emerald-700' : 'bg-red-700'}`;
+
+        document.getElementById(`cop-${n}-led-rpm`).textContent = String(Math.round(p.rpm)).padStart(4, '0');
+        document.getElementById(`cop-${n}-led-flow`).textContent = `${p.flowM3h} m³/h`;
+        document.getElementById(`cop-${n}-led-brg`).textContent = p.brgTemp.toFixed(1);
+        document.getElementById(`cop-${n}-led-cas`).textContent = p.casTemp.toFixed(1);
+      });
+    }
+
+    function renderCcrIgs() {
+      const igs = state.igs;
+      const v = state.valves;
+      const hasPwr = state.msb.mainVolt >= 400 && state.msb.fdrIgs;
+      const sysRunning = igs.blower1Running || igs.blower2Running;
+
+      // Top status & gauges
+      const badge = document.getElementById('igs-sys-badge');
+      badge.textContent = sysRunning ? '● SYSTEM RUNNING' : '○ SYSTEM STANDBY';
+      badge.className = `px-1.5 py-0.5 rounded font-mono-tech text-[9px] font-bold ${sysRunning ? 'bg-emerald-700 text-white' : 'bg-slate-900 text-slate-300'}`;
+      document.getElementById('igs-top-o2').textContent = `O₂: ${igs.o2Percent.toFixed(1)}%`;
+
+      const piAngle = -65 + (igs.pi220Kpa / 30) * 130;
+      document.getElementById('needle-pi220').setAttribute('transform', `rotate(${piAngle} 55 46)`);
+      document.getElementById('val-pi220').textContent = igs.pi220Kpa.toFixed(1);
+
+      const tiAngle = -65 + (igs.ti188DegC / 100) * 130;
+      document.getElementById('needle-ti188').setAttribute('transform', `rotate(${tiAngle} 55 46)`);
+      document.getElementById('val-ti188').textContent = Math.round(igs.ti188DegC);
+
+      // Right Console Lamps & Buttons
+      document.getElementById('lamp-tug-run').className = `py-1.5 rounded font-extrabold text-[9.5px] border border-slate-600 ${igs.tugRunning ? 'bg-emerald-500 text-slate-950' : 'bg-emerald-950 text-emerald-500'}`;
+      document.getElementById('btn-tug-mode').className = `btn-3d py-1 rounded font-extrabold text-[8px] leading-tight ${igs.tugMode ? 'bg-amber-500 text-slate-950' : 'bg-slate-700 text-white'}`;
+
+      const fgReady = hasPwr && ((igs.selBoiler1 && state.ecr.b1Firing) || (igs.selBoiler2 && state.ecr.b2Firing)) && state.ecr.swPress >= 1.5;
+      document.getElementById('lamp-fg-ready').className = `py-1 rounded font-extrabold text-[8px] leading-tight border border-slate-600 ${fgReady ? 'bg-emerald-500 text-slate-950' : 'bg-emerald-950 text-emerald-500'}`;
+      document.getElementById('btn-fg-start').className = `btn-3d py-1.5 rounded font-extrabold text-[8px] leading-tight ${igs.fgStart ? 'bg-emerald-500 text-slate-950' : 'bg-emerald-900 text-emerald-200'}`;
+
+      const airReady = hasPwr && (igs.selBlower1 || igs.selBlower2);
+      document.getElementById('lamp-air-ready').className = `py-1 rounded font-extrabold text-[8px] leading-tight border border-slate-600 ${airReady ? 'bg-emerald-500 text-slate-950' : 'bg-emerald-950 text-emerald-500'}`;
+      document.getElementById('btn-air-start').className = `btn-3d py-1.5 rounded font-extrabold text-[8px] leading-tight ${igs.airVentStart ? 'bg-emerald-500 text-slate-950' : 'bg-emerald-900 text-emerald-200'}`;
+
+      document.getElementById('btn-wash-1').className = `btn-3d py-1 rounded font-extrabold text-[8.5px] ${igs.wash1 ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-white'}`;
+      document.getElementById('btn-wash-2').className = `btn-3d py-1 rounded font-extrabold text-[8.5px] ${igs.wash2 ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-white'}`;
+
+      document.getElementById('lamp-dws1-run').className = `py-1 rounded text-center font-extrabold text-[8px] ${igs.dws1Running ? 'bg-emerald-500 text-slate-950' : 'bg-emerald-950 text-emerald-500'}`;
+      document.getElementById('lamp-dws2-run').className = `py-1 rounded text-center font-extrabold text-[8px] ${igs.dws2Running ? 'bg-emerald-500 text-slate-950' : 'bg-emerald-950 text-emerald-500'}`;
+      document.getElementById('btn-dws1-mode').innerHTML = igs.dws1Auto ? 'AUTO<br>ON' : 'MANU<br>OFF';
+      document.getElementById('btn-dws2-mode').innerHTML = igs.dws2Auto ? 'AUTO<br>ON' : 'MANU<br>OFF';
+
+      // Bottom 5 Pods
+      document.getElementById('pod-cap-val').textContent = `${igs.capacitySet.toFixed(1)} %`;
+      document.getElementById('pod-dpset-val').textContent = `${igs.deckPressSet.toFixed(1)} kPa`;
+      document.getElementById('pod-o2-val').textContent = `${igs.o2Percent.toFixed(1)} %`;
+      const o2Tag = document.getElementById('pod-o2-tag');
+      o2Tag.textContent = igs.o2Percent <= 5.0 ? 'NORM' : 'HIGH';
+      o2Tag.className = igs.o2Percent <= 5.0 ? 'text-emerald-400' : 'text-red-400';
+      document.getElementById('pod-main-val').textContent = `${igs.mainLineKpa.toFixed(1)} kPa`;
+      document.getElementById('pod-sec-val').textContent = `${igs.secLineKpa.toFixed(1)} kPa`;
+
+      // Interactive SVG Schematic
+      const svg = document.getElementById('svg-igs-panel');
+      const gi501Angle = -60 + (v['GI501F'].open / 100) * 120;
+      const gi502Angle = -60 + (v['GI502F'].open / 100) * 120;
+      const gasPurple = sysRunning ? '#7e22ce' : '#6b21a8';
+      const gasFlowClass = sysRunning ? 'flow-active' : '';
+      const dwsFlowClass = state.flowPaths.igGenToDeck ? 'flow-active' : '';
+
+      svg.innerHTML = `
+        <!-- TOP-LEFT: TOPPING-UP GENERATOR -->
+        <text x="16" y="54" font-size="7.5" font-weight="bold" fill="#1e293b">FUEL OIL</text>
+        <line x1="62" y1="51" x2="148" y2="51" stroke="#78350f" stroke-width="3.5" class="${igs.tugRunning ? 'flow-active' : ''}"/>
+        ${svgValve3D('IG_TUG_FO', 102, 51, false)}
+
+        <text x="16" y="74" font-size="7.5" font-weight="bold" fill="#1e293b">INSTRUMENT AIR</text>
+        <line x1="94" y1="71" x2="148" y2="71" stroke="#0284c7" stroke-width="3"/>
+
+        <text x="16" y="94" font-size="7.5" font-weight="bold" fill="#1e293b">COMBUSTION AIR</text>
+        <line x1="94" y1="91" x2="148" y2="91" stroke="#0284c7" stroke-width="3.5"/>
+        <circle cx="102" cy="91" r="8" fill="${igs.tugRunning ? '#22c55e' : '#f8fafc'}" stroke="#0f172a" stroke-width="1.5"/>
+
+        <text x="16" y="138" font-size="7.5" font-weight="bold" fill="#1e293b">SEA WATER</text>
+        <line x1="68" y1="135" x2="136" y2="135" stroke="#15803d" stroke-width="3.5"/>
+        ${svgValve3D('IG_TUG_SW', 96, 135, false)}
+
+        <polygon points="146,98 182,98 192,125 192,185 136,185 136,125" fill="#7e22ce" stroke="#0f172a" stroke-width="1.8"/>
+        <polygon points="136,185 192,185 178,204 150,204" fill="#16a34a" stroke="#0f172a" stroke-width="1.8"/>
+        <text x="164" y="146" text-anchor="middle" font-size="9.5" font-weight="bold" fill="${igs.tugRunning ? '#fef08a' : '#0f172a'}">${igs.tugRunning ? 'ON' : 'OFF'}</text>
+
+        <line x1="164" y1="204" x2="164" y2="236" stroke="#15803d" stroke-width="3"/>
+        <rect x="114" y="216" width="44" height="16" fill="#16a34a" stroke="#0f172a" stroke-width="1.3"/>
+        <text x="136" y="227" text-anchor="middle" font-size="7" font-weight="bold" fill="#ffffff">BILGE TANK</text>
+
+        <polyline points="192,112 372,112 372,315" fill="none" stroke="${gasPurple}" stroke-width="4" class="${igs.tugRunning ? 'flow-active' : ''}"/>
+        ${svgValve3D('IG_TUG_OUT', 372, 195, true)}
+
+        <!-- BOTTOM-LEFT: BOILER UPTAKES & SCRUBBER -->
+        <text x="16" y="266" font-size="7.5" font-weight="bold" fill="#1e293b">BOILER 1</text>
+        <text x="16" y="275" font-size="7.5" font-weight="bold" fill="#1e293b">UPTAKE</text>
+        ${svgSelectBtn('selBoiler1', 56, 260, 'SELECT')}
+        <polyline points="100,268 156,268 156,315" fill="none" stroke="#dc2626" stroke-width="3.5" class="${igs.selBoiler1 && state.ecr.b1Firing ? 'flow-active' : ''}"/>
+        ${svgValve3D('IG_B1_UP', 124, 268, false)}
+
+        <text x="16" y="294" font-size="7.5" font-weight="bold" fill="#1e293b">STEAM</text>
+        <text x="16" y="303" font-size="7.5" font-weight="bold" fill="#1e293b">CLEANING</text>
+        <g class="valve-node" onclick="toggleIgsSteamClean()">
+          <circle cx="72" cy="297" r="7.5" fill="${v['IG_STEAM_CLEAN'].open > 0 ? '#22c55e' : '#1e293b'}" stroke="#0f172a" stroke-width="1.5"/>
+        </g>
+
+        <text x="16" y="324" font-size="7.5" font-weight="bold" fill="#1e293b">BOILER 2</text>
+        <text x="16" y="333" font-size="7.5" font-weight="bold" fill="#1e293b">UPTAKE</text>
+        ${svgSelectBtn('selBoiler2', 56, 318, 'SELECT')}
+        <line x1="100" y1="326" x2="156" y2="326" stroke="#dc2626" stroke-width="3.5" class="${igs.selBoiler2 && state.ecr.b2Firing ? 'flow-active' : ''}"/>
+        ${svgValve3D('IG_B2_UP', 124, 326, false)}
+
+        <text x="16" y="398" font-size="7.5" font-weight="bold" fill="#1e293b">SEA WATER</text>
+        <line x1="68" y1="395" x2="136" y2="395" stroke="#15803d" stroke-width="3.5" class="${state.ecr.swPress >= 1.5 && v['IG_SCRUB_SW'].open > 0 ? 'flow-active' : ''}"/>
+        ${svgValve3D('IG_SCRUB_SW', 102, 395, false)}
+
+        <polygon points="146,315 182,315 192,342 192,405 136,405 136,342" fill="#7e22ce" stroke="#0f172a" stroke-width="1.8"/>
+        <polygon points="154,335 174,335 182,395 146,395" fill="#dc2626" stroke="#7f1d1d" stroke-width="1"/>
+        <polygon points="136,405 192,405 178,424 150,424" fill="#16a34a" stroke="#0f172a" stroke-width="1.8"/>
+        <line x1="164" y1="424" x2="164" y2="442" stroke="#15803d" stroke-width="3"/>
+
+        <!-- CENTER: BLOWERS 1 & 2 -->
+        <line x1="192" y1="348" x2="274" y2="348" stroke="${gasPurple}" stroke-width="4" class="${gasFlowClass}"/>
+        ${svgValve3D('IG_SCRUB_OUT', 228, 348, false)}
+
+        <polyline points="274,348 274,315 372,315" fill="none" stroke="${gasPurple}" stroke-width="4" class="${igs.blower1Running ? 'flow-active' : ''}"/>
+        <polyline points="274,348 274,385 372,385" fill="none" stroke="${gasPurple}" stroke-width="4" class="${igs.blower2Running ? 'flow-active' : ''}"/>
+        <line x1="372" y1="315" x2="372" y2="385" stroke="${gasPurple}" stroke-width="4"/>
+
+        <text x="322" y="298" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#1e293b">BLOWER 1</text>
+        <circle cx="322" cy="315" r="12" fill="${igs.blower1Running ? '#22c55e' : '#ffffff'}" stroke="#0f172a" stroke-width="1.8"/>
+        ${svgValve3D('IG_BLW1_IN', 292, 315, false)}
+        ${svgValve3D('IG_BLW1_OUT', 352, 315, false)}
+        ${svgSelectBtn('selBlower1', 274, 330, 'SELECT')}
+
+        <text x="322" y="368" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#1e293b">BLOWER 2</text>
+        <circle cx="322" cy="385" r="12" fill="${igs.blower2Running ? '#22c55e' : '#ffffff'}" stroke="#0f172a" stroke-width="1.8"/>
+        ${svgValve3D('IG_BLW2_IN', 292, 385, false)}
+        ${svgValve3D('IG_BLW2_OUT', 352, 385, false)}
+        ${svgSelectBtn('selBlower2', 274, 400, 'SELECT')}
+
+        <!-- DECK SEAL & DWS PUMPS -->
+        <line x1="372" y1="350" x2="452" y2="350" stroke="${gasPurple}" stroke-width="4" class="${gasFlowClass}"/>
+        ${svgValve3D('IG_DWS_IN', 428, 350, false)}
+
+        <rect x="436" y="365" width="52" height="58" fill="#7e22ce" stroke="#0f172a" stroke-width="1.8"/>
+        <rect x="438" y="${421 - Math.max(12, igs.dwsLevel * 0.45)}" width="48" height="${Math.max(12, igs.dwsLevel * 0.45)}" fill="#16a34a"/>
+        <text x="462" y="384" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#ffffff">DECK SEAL</text>
+        <text x="462" y="416" text-anchor="middle" font-size="7" font-family="monospace" font-weight="bold" fill="#fef08a">${Math.round(igs.dwsLevel)}%</text>
+
+        <polyline points="488,402 522,402 522,438" fill="none" stroke="#15803d" stroke-width="3"/>
+
+        <text x="328" y="424" font-size="7.5" font-weight="bold" fill="#1e293b">SEA WATER</text>
+        <line x1="372" y1="421" x2="436" y2="421" stroke="#15803d" stroke-width="3.5" class="${igs.dws1Running || igs.dws2Running ? 'flow-active' : ''}"/>
+        <circle cx="394" cy="410" r="8.5" fill="${igs.dws1Running ? '#22c55e' : '#ffffff'}" stroke="#0f172a" stroke-width="1.6"/>
+        <circle cx="394" cy="430" r="8.5" fill="${igs.dws2Running ? '#22c55e' : '#ffffff'}" stroke="#0f172a" stroke-width="1.6"/>
+
+        <polyline points="462,365 462,305 646,305" fill="none" stroke="${gasPurple}" stroke-width="4.5" class="${dwsFlowClass}"/>
+        ${svgValve3D('IG_DECK_OUT', 494, 305, false)}
+
+        <!-- DUAL TO ATMOSPHERE RISERS -->
+        <text x="556" y="76" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#1e293b">TO</text>
+        <text x="556" y="85" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#1e293b">ATMOSPHERE</text>
+        <text x="646" y="76" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#1e293b">TO</text>
+        <text x="646" y="85" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#1e293b">ATMOSPHERE</text>
+
+        <line x1="556" y1="95" x2="556" y2="305" stroke="${gasPurple}" stroke-width="4.5" class="${igs.mainLineKpa >= 1.0 ? 'flow-active' : ''}"/>
+        <g class="valve-node" onclick="handleValveClick('GI501F', event)">
+          <rect x="498" y="128" width="44" height="44" fill="#e2e8f0" stroke="#0f172a" stroke-width="1.5"/>
+          <text x="520" y="139" text-anchor="middle" font-size="7.5" font-weight="bold">GI501F</text>
+          <circle cx="520" cy="155" r="11" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>
+          <g transform="rotate(${gi501Angle} 520 155)">
+            <line x1="520" y1="155" x2="520" y2="145" stroke="#0f172a" stroke-width="2.2"/>
+          </g>
+        </g>
+        ${svgValve3D('GI501F_TOP', 556, 150, true)}
+        ${svgValve3D('GI515F', 556, 222, true)}
+        ${svgSelectBtn('selGi515f', 498, 240, 'SELECT')}
+
+        <line x1="646" y1="95" x2="646" y2="305" stroke="${gasPurple}" stroke-width="4.5" class="${igs.secLineKpa >= 1.0 ? 'flow-active' : ''}"/>
+        <g class="valve-node" onclick="handleValveClick('GI502F', event)">
+          <rect x="664" y="128" width="44" height="44" fill="#e2e8f0" stroke="#0f172a" stroke-width="1.5"/>
+          <text x="686" y="139" text-anchor="middle" font-size="7.5" font-weight="bold">GI502F</text>
+          <circle cx="686" cy="155" r="11" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>
+          <g transform="rotate(${gi502Angle} 686 155)">
+            <line x1="686" y1="155" x2="686" y2="145" stroke="#0f172a" stroke-width="2.2"/>
+          </g>
+        </g>
+        ${svgValve3D('GI502F_TOP', 646, 150, true)}
+        ${svgValve3D('GI517F', 646, 222, true)}
+        ${svgSelectBtn('selGi517f', 664, 240, 'SELECT')}
+
+        <g transform="translate(675, 345)">
+          <circle cx="0" cy="0" r="6.5" fill="${hasPwr ? '#22c55e' : '#14532d'}" stroke="#0f172a" stroke-width="1.5"/>
+          <text x="0" y="16" text-anchor="middle" font-size="7.5" font-weight="bold">Power On</text>
+          <circle cx="0" cy="36" r="6.5" fill="${state.alarms.length > 0 ? '#ef4444' : '#7f1d1d'}" stroke="#0f172a" stroke-width="1.5"/>
+          <text x="0" y="52" text-anchor="middle" font-size="7.5" font-weight="bold">Common Alarm</text>
+          <circle cx="0" cy="72" r="6.5" fill="${!hasPwr ? '#dc2626' : '#450a0a'}" stroke="#0f172a" stroke-width="1.5"/>
+          <text x="0" y="88" text-anchor="middle" font-size="7.5" font-weight="bold">Power Failure</text>
+        </g>
+      `;
+    }
+
+    function renderPumpRoomSvg() {
+      const svg = document.getElementById('svg-pumproom');
+      const p1 = state.cargoPumps[1], p2 = state.cargoPumps[2], p3 = state.cargoPumps[3];
+      const fp = state.flowPaths;
+      const isLoading = state.terminal.mode === 'LOADING';
+      const dirClass = (active) => active ? (isLoading ? 'flow-reverse' : 'flow-active') : '';
+
+      const renderPumpTrain = (num, y, pump, lineColor, sucVlvId, disIsoId, disModId) => `
+        <line x1="585" y1="${y}" x2="860" y2="${y}" stroke="${lineColor}" stroke-width="4.5" class="${dirClass(pump.flowM3h > 0 || (isLoading && fp.redTankToPump))}"/>
+        ${svgValve3D(sucVlvId, 765, y, false, sucVlvId)}
+
+        <g transform="translate(650, ${y - 26})">
+          <rect x="0" y="0" width="76" height="17" rx="2" fill="#0f172a" stroke="#475569" stroke-width="1.2"/>
+          <text x="38" y="11.5" text-anchor="middle" font-size="8.5" font-family="monospace" font-weight="bold" fill="#38bdf8">SUC ${pump.suctionBar.toFixed(2)}b</text>
+        </g>
+
+        <line x1="310" y1="${y}" x2="585" y2="${y}" stroke="${lineColor}" stroke-width="4.5" class="${dirClass(pump.flowM3h > 0 || (isLoading && fp.redPumpToManifold))}"/>
+        ${svgValve3D(disModId, 465, y, false)}
+        ${svgValve3D(disIsoId, 375, y, false, disIsoId)}
+
+        <g transform="translate(500, ${y - 26})">
+          <rect x="0" y="0" width="76" height="17" rx="2" fill="#0f172a" stroke="#475569" stroke-width="1.2"/>
+          <text x="38" y="11.5" text-anchor="middle" font-size="8.5" font-family="monospace" font-weight="bold" fill="#4ade80">DIS ${pump.dischargeBar.toFixed(2)}b</text>
+        </g>
+
+        <g class="valve-node" transform="translate(585, ${y})" onclick="switchTab('ccr-pumps')">
+          <rect x="-46" y="-44" width="92" height="16" rx="2" fill="#1e293b" stroke="#0f172a"/>
+          <text x="0" y="-33" text-anchor="middle" font-size="8" font-weight="bold" fill="#f8fafc">NO.${num} COP</text>
+          <circle cx="0" cy="0" r="21" fill="${pump.running ? '#22c55e' : '#94a3b8'}" stroke="#0f172a" stroke-width="2.2"/>
+          <polygon points="-10,12 0,-13 10,12" fill="none" stroke="#0f172a" stroke-width="2"/>
+          <rect x="-36" y="25" width="72" height="15" rx="2" fill="#ffffff" stroke="#334155" stroke-width="1.2"/>
+          <text x="0" y="35.5" text-anchor="middle" font-size="8" font-family="monospace" font-weight="bold" fill="#0f172a">${Math.round(pump.rpm)} RPM</text>
+        </g>
+      `;
+
+      svg.innerHTML = `
+        <rect x="250" y="22" width="670" height="496" rx="6" fill="#f1f5f9" stroke="#334155" stroke-width="2" stroke-dasharray="8 4"/>
+        <text x="585" y="15" text-anchor="middle" font-size="10" font-weight="extrabold" fill="#1e293b">CARGO PUMP ROOM — ORTHOGONAL PIPING &amp; COLOR-POINT CROSSOVER SCHEMATIC</text>
+
+        <!-- TOP AUXILIARY STRIP -->
+        <g transform="translate(275, 36)">
+          <rect x="0" y="0" width="145" height="42" rx="3" fill="#e2e8f0" stroke="#475569" stroke-width="1.3"/>
+          <text x="72" y="13" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#0f172a">VACUUM PRIMING UNIT</text>
+          <circle cx="44" cy="28" r="9" fill="${p1.running || p2.running || p3.running ? '#22c55e' : '#94a3b8'}" stroke="#0f172a" stroke-width="1.3"/>
+          <circle cx="100" cy="28" r="9" fill="${p1.running || p2.running || p3.running ? '#22c55e' : '#94a3b8'}" stroke="#0f172a" stroke-width="1.3"/>
+          <text x="44" y="31" text-anchor="middle" font-size="6.5" font-weight="bold">VP1</text>
+          <text x="100" y="31" text-anchor="middle" font-size="6.5" font-weight="bold">VP2</text>
+        </g>
+
+        <g transform="translate(440, 36)">
+          <rect x="0" y="0" width="165" height="42" rx="3" fill="#e2e8f0" stroke="#475569" stroke-width="1.3"/>
+          <text x="82" y="12" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#0f172a">CARGO STRIPPING PUMP</text>
+          <line x1="16" y1="28" x2="148" y2="28" stroke="#475569" stroke-width="2.5"/>
+          <circle cx="82" cy="28" r="10" fill="#94a3b8" stroke="#0f172a" stroke-width="1.4"/>
+        </g>
+        ${svgValve3D('PR_STR_DIS', 475, 64, false)}
+        ${svgValve3D('PR_STR_SUC', 568, 64, false)}
+
+        <g transform="translate(625, 36)">
+          <rect x="0" y="0" width="175" height="42" rx="3" fill="#e2e8f0" stroke="#475569" stroke-width="1.3"/>
+          <rect x="8" y="8" width="64" height="26" rx="2" fill="#15803d" stroke="#0f172a"/>
+          <text x="40" y="24" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#ffffff">SEA CHEST</text>
+        </g>
+        ${svgValve3D('CO586P', 722, 57, false, 'CO586P')}
+        ${svgBlankFlange('BALLAST_SPOOL', 772, 57, 'SPOOL')}
+
+        <g transform="translate(815, 36)">
+          <rect x="0" y="0" width="88" height="42" rx="3" fill="${state.ecr.prFan ? '#22c55e' : '#94a3b8'}" stroke="#0f172a" stroke-width="1.5"/>
+          <text x="44" y="18" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#0f172a">PUMP ROOM</text>
+          <text x="44" y="30" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#0f172a">FAN: ${state.ecr.prFan ? 'ON' : 'OFF'}</text>
+        </g>
+
+        <!-- LEFT COLUMN: MANIFOLD COLOR-POINT OUTLETS -->
+        <rect x="20" y="141" width="175" height="28" rx="3" fill="#dc2626" stroke="#0f172a" stroke-width="1.6"/>
+        <text x="107" y="158" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#ffffff">CARGO PUMP - MANIFOLD (1)</text>
+        <line x1="195" y1="155" x2="310" y2="155" stroke="#dc2626" stroke-width="5" class="${dirClass(fp.redPumpToManifold)}"/>
+        ${svgValve3D('CO388P', 240, 155, false, 'CO388P')}
+
+        <rect x="20" y="251" width="175" height="28" rx="3" fill="#facc15" stroke="#0f172a" stroke-width="1.6"/>
+        <text x="107" y="268" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#0f172a">CARGO PUMP - MANIFOLD (2)</text>
+        <line x1="195" y1="265" x2="310" y2="265" stroke="#eab308" stroke-width="5" class="${dirClass(fp.yelPumpToManifold)}"/>
+        ${svgValve3D('CO389P', 240, 265, false, 'CO389P')}
+
+        <rect x="20" y="361" width="175" height="28" rx="3" fill="#22c55e" stroke="#0f172a" stroke-width="1.6"/>
+        <text x="107" y="378" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#0f172a">CARGO PUMP - MANIFOLD (3)</text>
+        <line x1="195" y1="375" x2="310" y2="375" stroke="#16a34a" stroke-width="5" class="${dirClass(fp.grnPumpToManifold)}"/>
+        ${svgValve3D('CO381P', 240, 375, false, 'CO381P')}
+
+        <!-- Left Vertical Discharge Crossover Busbar -->
+        <line x1="310" y1="155" x2="310" y2="375" stroke="#334155" stroke-width="5"/>
+        ${svgValve3D('PR_DX_RY', 310, 210, true, 'DX-RY')}
+        ${svgValve3D('PR_DX_YG', 310, 320, true, 'DX-YG')}
+
+        <!-- CENTER PUMP BAYS -->
+        ${renderPumpTrain(1, 155, p1, '#dc2626', 'CO555P', 'CO574P', 'CO794P')}
+        ${renderPumpTrain(2, 265, p2, '#eab308', 'CO556P', 'CO575P', 'CO797P')}
+        ${renderPumpTrain(3, 375, p3, '#16a34a', 'CO557P', 'CO576P', 'CO800P')}
+
+        <!-- Right Vertical Suction Crossover Busbar -->
+        <line x1="860" y1="155" x2="860" y2="375" stroke="#334155" stroke-width="5"/>
+        ${svgValve3D('PR_X_RY', 860, 210, true, 'SX-RY')}
+        ${svgValve3D('PR_X_YG', 860, 320, true, 'SX-YG')}
+
+        <!-- RIGHT COLUMN: CARGO TANK COLOR-POINT INLETS -->
+        <rect x="965" y="141" width="175" height="28" rx="3" fill="#dc2626" stroke="#0f172a" stroke-width="1.6"/>
+        <text x="1052" y="158" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#ffffff">CARGO TANKS - PUMP (1)</text>
+        <line x1="860" y1="155" x2="965" y2="155" stroke="#dc2626" stroke-width="5" class="${dirClass(fp.redTankToPump)}"/>
+        ${svgValve3D('CO549P', 912, 155, false, 'CO549P')}
+
+        <rect x="965" y="251" width="175" height="28" rx="3" fill="#facc15" stroke="#0f172a" stroke-width="1.6"/>
+        <text x="1052" y="268" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#0f172a">CARGO TANKS - PUMP (2)</text>
+        <line x1="860" y1="265" x2="965" y2="265" stroke="#eab308" stroke-width="5" class="${dirClass(fp.yelTankToPump)}"/>
+        ${svgValve3D('CO546P', 912, 265, false, 'CO546P')}
+
+        <rect x="965" y="361" width="175" height="28" rx="3" fill="#22c55e" stroke="#0f172a" stroke-width="1.6"/>
+        <text x="1052" y="378" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#0f172a">CARGO TANKS - PUMP (3)</text>
+        <line x1="860" y1="375" x2="965" y2="375" stroke="#16a34a" stroke-width="5" class="${dirClass(fp.grnTankToPump)}"/>
+        ${svgValve3D('CO547P', 912, 375, false, 'CO547P')}
+
+        <!-- Bottom Slop / COW Auxiliary Header -->
+        <line x1="310" y1="458" x2="860" y2="458" stroke="#64748b" stroke-width="3.5"/>
+        <line x1="860" y1="375" x2="860" y2="458" stroke="#64748b" stroke-width="3.5"/>
+        <rect x="965" y="444" width="175" height="28" rx="3" fill="#94a3b8" stroke="#0f172a" stroke-width="1.4"/>
+        <text x="1052" y="461" text-anchor="middle" font-size="8" font-weight="bold" fill="#0f172a">SLOP / COW / ODME LINE</text>
+        <line x1="860" y1="458" x2="965" y2="458" stroke="#64748b" stroke-width="3.5"/>
+        ${svgValve3D('CO551P', 500, 458, false, 'CO551P')}
+        ${svgValve3D('CO553P', 625, 458, false, 'CO553P')}
+        ${svgValve3D('CO554P', 750, 458, false)}
+      `;
+    }
+
+    function renderIgGenSvg() {
+      const svg = document.getElementById('svg-iggen');
+      const igs = state.igs;
+      const sysRun = igs.blower1Running || igs.blower2Running;
+
+      svg.innerHTML = `
+        <text x="580" y="26" text-anchor="middle" font-size="14" font-weight="extrabold" fill="#0f172a">Inert Gas Generation</text>
+
+        <!-- LEFT DASHED ENCLOSURE: SCRUBBER UNIT -->
+        <rect x="35" y="65" width="275" height="260" fill="none" stroke="#334155" stroke-width="1.5" stroke-dasharray="6 4"/>
+        <text x="48" y="102" font-size="8" font-weight="bold">BOILER 1</text>
+        <polyline points="48,108 212,108 212,135" fill="none" stroke="#1e293b" stroke-width="3" class="${igs.selBoiler1 && state.ecr.b1Firing ? 'flow-active' : ''}"/>
+        ${svgValve3D('IG_B1_UP', 96, 108, false)}
+
+        <text x="48" y="128" font-size="8" font-weight="bold">BOILER 2</text>
+        <line x1="48" y1="134" x2="212" y2="134" stroke="#1e293b" stroke-width="3" class="${igs.selBoiler2 && state.ecr.b2Firing ? 'flow-active' : ''}"/>
+        ${svgValve3D('IG_B2_UP', 96, 134, false)}
+
+        <!-- Scrubber SW Supply -->
+        <polyline points="60,295 142,295 142,108" fill="none" stroke="#15803d" stroke-width="3"/>
+        <circle cx="96" cy="295" r="11" fill="${state.ecr.swPress >= 1.5 ? '#22c55e' : '#ffffff'}" stroke="#0f172a" stroke-width="1.6"/>
+        ${svgValve3D('IG_SCRUB_SW', 142, 232, true)}
+
+        <!-- Scrubber Vessel -->
+        <rect x="190" y="135" width="44" height="12" fill="#eab308" stroke="#0f172a" stroke-width="1.5"/>
+        <rect x="176" y="147" width="72" height="118" fill="#d97706" stroke="#0f172a" stroke-width="1.8"/>
+        <line x1="176" y1="175" x2="248" y2="175" stroke="#0f172a" stroke-width="1.2"/>
+        <line x1="176" y1="238" x2="248" y2="238" stroke="#0f172a" stroke-width="1.2"/>
+        <text x="212" y="210" text-anchor="middle" font-size="10" font-weight="extrabold" fill="#0f172a">${Math.round(igs.ti188DegC)}°C</text>
+        <text x="256" y="144" font-size="8" font-weight="bold">SCRUBBER UNIT</text>
+        <line x1="212" y1="265" x2="212" y2="305" stroke="#15803d" stroke-width="3"/>
+
+        <!-- Scrubber Outlet & Pre-Blower Vent -->
+        <line x1="248" y1="185" x2="465" y2="185" stroke="#1e293b" stroke-width="3.5" class="${sysRun ? 'flow-active' : ''}"/>
+        ${svgValve3D('IG_SCRUB_OUT', 284, 185, false)}
+
+        <line x1="358" y1="185" x2="358" y2="75" stroke="#1e293b" stroke-width="3"/>
+        <line x1="335" y1="90" x2="380" y2="90" stroke="#1e293b" stroke-width="2.5"/>
+        <path d="M 358 75 C 358 55, 382 55, 382 75" fill="none" stroke="#1e293b" stroke-width="3"/>
+        ${svgValve3D('IG_WDECK_VENT', 358, 130, true)}
+
+        <!-- PARALLEL BLOWERS B1 & B2 -->
+        <polyline points="465,185 465,115 675,115 675,185" fill="none" stroke="#1e293b" stroke-width="3.5" class="${igs.blower1Running ? 'flow-active' : ''}"/>
+        <polyline points="465,185 465,255 675,255 675,185" fill="none" stroke="#1e293b" stroke-width="3.5" class="${igs.blower2Running ? 'flow-active' : ''}"/>
+
+        ${svgValve3D('IG_BLW1_IN', 515, 115, false)}
+        <g class="valve-node" onclick="toggleIgsSelect('selBlower1')">
+          <rect x="562" y="106" width="38" height="20" fill="${igs.blower1Running ? '#16a34a' : '#15803d'}" stroke="#0f172a" stroke-width="1.5"/>
+          <circle cx="572" cy="108" r="13" fill="${igs.blower1Running ? '#22c55e' : '#14532d'}" stroke="#0f172a" stroke-width="1.6"/>
+          <text x="572" y="111" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#ffffff">B1</text>
+        </g>
+        ${svgValve3D('IG_BLW1_OUT', 630, 115, false)}
+
+        ${svgValve3D('IG_BLW2_IN', 515, 255, false)}
+        <g class="valve-node" onclick="toggleIgsSelect('selBlower2')">
+          <rect x="562" y="246" width="38" height="20" fill="${igs.blower2Running ? '#16a34a' : '#15803d'}" stroke="#0f172a" stroke-width="1.5"/>
+          <circle cx="572" cy="248" r="13" fill="${igs.blower2Running ? '#22c55e' : '#14532d'}" stroke="#0f172a" stroke-width="1.6"/>
+          <text x="572" y="251" text-anchor="middle" font-size="8.5" font-weight="bold" fill="#ffffff">B2</text>
+        </g>
+        ${svgValve3D('IG_BLW2_OUT', 630, 255, false)}
+
+        <!-- Post-Blower Funnel Vent -->
+        <line x1="720" y1="185" x2="720" y2="75" stroke="#1e293b" stroke-width="3"/>
+        <line x1="698" y1="90" x2="742" y2="90" stroke="#1e293b" stroke-width="2.5"/>
+        <path d="M 720 75 C 720 55, 744 55, 744 75" fill="none" stroke="#1e293b" stroke-width="3"/>
+        ${svgValve3D('IG_FUNNEL_VENT', 720, 130, true)}
+
+        <!-- BOTTOM CENTER: INERT GAS GENERATOR (TUG) -->
+        <rect x="450" y="290" width="285" height="220" fill="none" stroke="#334155" stroke-width="1.5" stroke-dasharray="6 4"/>
+        <line x1="315" y1="322" x2="620" y2="322" stroke="#78350f" stroke-width="3"/>
+        <circle cx="352" cy="322" r="11" fill="${igs.tugRunning ? '#22c55e' : '#ffffff'}" stroke="#0f172a" stroke-width="1.6"/>
+        ${svgValve3D('IG_TUG_FO', 385, 322, false)}
+
+        <polyline points="315,435 415,435 415,342 582,342" fill="none" stroke="#1e293b" stroke-width="3"/>
+        <circle cx="352" cy="435" r="11" fill="${igs.tugRunning ? '#22c55e' : '#ffffff'}" stroke="#0f172a" stroke-width="1.6"/>
+
+        <polyline points="500,475 556,475 556,375" fill="none" stroke="#15803d" stroke-width="3"/>
+        <circle cx="496" cy="475" r="11" fill="${igs.tugRunning ? '#22c55e' : '#ffffff'}" stroke="#0f172a" stroke-width="1.6"/>
+
+        <rect x="598" y="344" width="38" height="14" fill="#eab308" stroke="#0f172a" stroke-width="1.5"/>
+        <rect x="582" y="358" width="70" height="118" fill="#d97706" stroke="#0f172a" stroke-width="1.8"/>
+        <text x="617" y="420" text-anchor="middle" font-size="9" font-weight="extrabold" fill="#0f172a">${igs.tugRunning ? 'IGG ON' : 'IGG OFF'}</text>
+        <text x="658" y="352" font-size="8" font-weight="bold">INERT GAS</text>
+        <text x="658" y="362" font-size="8" font-weight="bold">GENERATOR UNIT</text>
+
+        <polyline points="652,415 760,415 760,185" fill="none" stroke="#1e293b" stroke-width="3.5" class="${igs.tugRunning ? 'flow-active' : ''}"/>
+        ${svgValve3D('IG_TUG_OUT', 715, 415, false)}
+
+        <!-- RIGHT: DECK WATER SEAL & MAIN HEADER -->
+        <polyline points="675,185 918,185 918,280" fill="none" stroke="#1e293b" stroke-width="3.5" class="${sysRun ? 'flow-active' : ''}"/>
+        ${svgValve3D('IG_DWS_IN', 868, 185, false)}
+
+        <rect x="904" y="280" width="90" height="92" fill="#d97706" stroke="#0f172a" stroke-width="1.8"/>
+        <rect x="905" y="344" width="88" height="27" fill="#0284c7"/>
+        <text x="949" y="312" text-anchor="middle" font-size="8.5" font-weight="extrabold">DECK WATER</text>
+        <text x="949" y="324" text-anchor="middle" font-size="8.5" font-weight="extrabold">SEAL</text>
+
+        <!-- DWS Pumps -->
+        <polyline points="815,342 815,315 904,315" fill="none" stroke="#15803d" stroke-width="3"/>
+        <line x1="860" y1="342" x2="860" y2="315" stroke="#15803d" stroke-width="3"/>
+        <circle cx="815" cy="355" r="11" fill="${igs.dws1Running ? '#22c55e' : '#ffffff'}" stroke="#0f172a" stroke-width="1.6"/>
+        <circle cx="860" cy="355" r="11" fill="${igs.dws2Running ? '#22c55e' : '#ffffff'}" stroke="#0f172a" stroke-width="1.6"/>
+        ${svgValve3D('IG_DWS_P1_V', 815, 330, true)}
+        ${svgValve3D('IG_DWS_P2_V', 860, 330, true)}
+
+        <!-- Overboard Drain -->
+        <polyline points="994,335 1042,335 1042,415" fill="none" stroke="#15803d" stroke-width="3"/>
+        <text x="1046" y="405" font-size="7.5" font-weight="bold">Washing/Cooling</text>
+        <text x="1046" y="414" font-size="7.5" font-weight="bold">Water Overboard</text>
+
+        <!-- Outlet to IG Main -->
+        <polyline points="962,280 962,135 1030,135" fill="none" stroke="#1e293b" stroke-width="3.5" class="${state.flowPaths.igGenToDeck ? 'flow-active' : ''}"/>
+        ${svgValve3D('IG_DECK_OUT', 962, 228, true)}
+        <rect x="1030" y="120" width="108" height="30" fill="#94a3b8" stroke="#0f172a" stroke-width="1.5"/>
+        <text x="1084" y="133" text-anchor="middle" font-size="7.5" font-weight="extrabold">INERT GAS MAIN</text>
+        <text x="1084" y="143" text-anchor="middle" font-size="7.5" font-weight="extrabold">TO DECK HEADER</text>
+      `;
+    }
+
+    function renderIgDistSvg() {
+      const svg = document.getElementById('svg-igdist');
+      const igs = state.igs;
+      document.getElementById('igdist-telemetry').textContent =
+        `DECK MAIN: ${igs.mainLineKpa.toFixed(1)} kPa | SEC: ${igs.secLineKpa.toFixed(1)} kPa | O₂: ${igs.o2Percent.toFixed(1)}% | FLOW: ${igs.deckFlowM3h} m³/h`;
+
+      const active = state.flowPaths.igGenToDeck && state.valves['IG_DECK_ISO'].open > 0;
+      const bays = [6, 5, 4, 3, 2, 1];
+
+      svg.innerHTML = `
+        <text x="580" y="24" text-anchor="middle" font-size="14" font-weight="extrabold" fill="#0f172a">Inert Gas Deck Distribution</text>
+
+        <!-- Left Inlet Box -->
+        <rect x="20" y="250" width="125" height="32" rx="3" fill="#7e22ce" stroke="#0f172a" stroke-width="1.6"/>
+        <text x="82" y="264" text-anchor="middle" font-size="8" font-weight="extrabold" fill="#ffffff">FROM DECK SEAL</text>
+        <text x="82" y="274" text-anchor="middle" font-size="8" font-family="monospace" fill="#fef08a">${igs.mainLineKpa.toFixed(1)} kPa</text>
+
+        <line x1="145" y1="266" x2="940" y2="266" stroke="#7e22ce" stroke-width="5" class="${active ? 'flow-active' : ''}"/>
+        ${svgValve3D('IG_DECK_ISO', 182, 266, false, 'IG_ISO')}
+
+        <!-- PV Breaker & Mast Riser -->
+        <line x1="250" y1="266" x2="250" y2="85" stroke="#7e22ce" stroke-width="3.5"/>
+        ${svgValve3D('IG_PV_BRK', 250, 145, true, 'PV-BRK')}
+        <rect x="210" y="55" width="80" height="26" rx="2" fill="#e2e8f0" stroke="#0f172a"/>
+        <text x="250" y="71" text-anchor="middle" font-size="8" font-weight="bold">P/V BREAKER</text>
+
+        <line x1="940" y1="266" x2="940" y2="75" stroke="#7e22ce" stroke-width="3.5"/>
+        ${svgValve3D('IG_MAST_VENT', 940, 145, true, 'MAST')}
+        <rect x="900" y="48" width="80" height="24" rx="2" fill="#e2e8f0" stroke="#0f172a"/>
+        <text x="940" y="63" text-anchor="middle" font-size="8" font-weight="bold">MAST RISER</text>
+
+        <!-- Ship Hull Outline -->
+        <polygon points="210,165 960,165 1060,266 960,375 210,375" fill="none" stroke="#1e293b" stroke-width="2.5"/>
+
+        <!-- Tank Branch Connections -->
+        ${bays.map((b, idx) => {
+          const x = 315 + idx * 105;
+          const vP = `IG_T${b}P`;
+          const vS = `IG_T${b}S`;
+          const pOpen = state.valves[vP].open > 0;
+          const sOpen = state.valves[vS].open > 0;
+          return `
+            <rect x="${x - 42}" y="175" width="84" height="58" fill="${active && pOpen ? '#f3e8ff' : '#f8fafc'}" stroke="#475569" stroke-width="1.3"/>
+            <text x="${x}" y="192" text-anchor="middle" font-size="8.5" font-weight="extrabold">No.${b} COT P</text>
+            <text x="${x}" y="206" text-anchor="middle" font-size="8" font-family="monospace" fill="#6b21a8">IG: ${active && pOpen ? Math.round(igs.mainLineKpa * 102) : 50} mmH₂O</text>
+            <text x="${x}" y="218" text-anchor="middle" font-size="8" font-family="monospace">O₂: ${active && pOpen ? igs.o2Percent.toFixed(1) : '20.9'}%</text>
+            <line x1="${x}" y1="266" x2="${x}" y2="233" stroke="#7e22ce" stroke-width="3"/>
+            ${svgValve3D(vP, x, 248, true)}
+
+            <rect x="${x - 42}" y="305" width="84" height="58" fill="${active && sOpen ? '#f3e8ff' : '#f8fafc'}" stroke="#475569" stroke-width="1.3"/>
+            <text x="${x}" y="322" text-anchor="middle" font-size="8.5" font-weight="extrabold">No.${b} COT S</text>
+            <text x="${x}" y="336" text-anchor="middle" font-size="8" font-family="monospace" fill="#6b21a8">IG: ${active && sOpen ? Math.round(igs.mainLineKpa * 102) : 50} mmH₂O</text>
+            <text x="${x}" y="348" text-anchor="middle" font-size="8" font-family="monospace">O₂: ${active && sOpen ? igs.o2Percent.toFixed(1) : '20.9'}%</text>
+            <line x1="${x}" y1="266" x2="${x}" y2="305" stroke="#7e22ce" stroke-width="3"/>
+            ${svgValve3D(vS, x, 286, true)}
+          `;
+        }).join('')}
+      `;
+    }
+
+    function renderSysBallast() {
+      const h = state.hydro;
+      document.getElementById('bal-hydro-summary').textContent =
+        `CARGO: ${h.totalCargoMt} MT | BALLAST: ${h.totalBallastMt} MT | FWD: ${h.fwdDraft.toFixed(2)}m | AFT: ${h.aftDraft.toFixed(2)}m | TRIM: ${h.trim.toFixed(2)}m | HEEL: ${h.heelDeg.toFixed(1)}°`;
+
+      const bp1Btn = document.getElementById('btn-bp1');
+      bp1Btn.textContent = state.ballast.bp1Running ? 'BP 1: RUNNING' : 'BP 1: OFF';
+      bp1Btn.className = `btn-3d px-2 py-0.5 rounded font-bold text-white ${state.ballast.bp1Running ? 'bg-emerald-700' : 'bg-slate-700'}`;
+
+      const bp2Btn = document.getElementById('btn-bp2');
+      bp2Btn.textContent = state.ballast.bp2Running ? 'BP 2: RUNNING' : 'BP 2: OFF';
+      bp2Btn.className = `btn-3d px-2 py-0.5 rounded font-bold text-white ${state.ballast.bp2Running ? 'bg-emerald-700' : 'bg-slate-700'}`;
+
+      const svg = document.getElementById('svg-ballast');
+      const balActive = state.ballast.mode !== 'IDLE';
+      const flowClass = balActive ? (state.ballast.mode === 'DEBALLASTING' ? 'flow-reverse' : 'flow-active') : '';
+      const bays = [6, 5, 4, 3, 2, 1];
+
+      svg.innerHTML = `
+        <text x="580" y="22" text-anchor="middle" font-size="13.5" font-weight="extrabold" fill="#0f172a">Water Ballast System (Mode: ${state.ballast.mode} | Flow: ${state.ballast.flowMtHr} MT/hr)</text>
+
+        <!-- Left Sea Chests, Ballast Pumps & Overboard -->
+        <rect x="20" y="130" width="95" height="28" rx="3" fill="#0284c7" stroke="#0f172a" stroke-width="1.5"/>
+        <text x="67" y="148" text-anchor="middle" font-size="8" font-weight="extrabold" fill="#ffffff">PORT SEA CHEST</text>
+        <line x1="115" y1="144" x2="215" y2="144" stroke="#0284c7" stroke-width="4" class="${flowClass}"/>
+        ${svgValve3D('BW01P', 155, 144, false, 'BW01P')}
+
+        <rect x="20" y="210" width="95" height="28" rx="3" fill="#0284c7" stroke="#0f172a" stroke-width="1.5"/>
+        <text x="67" y="228" text-anchor="middle" font-size="8" font-weight="extrabold" fill="#ffffff">STBD SEA CHEST</text>
+        <line x1="115" y1="224" x2="215" y2="224" stroke="#0284c7" stroke-width="4" class="${flowClass}"/>
+        ${svgValve3D('BW02S', 155, 224, false, 'BW02S')}
+
+        <rect x="20" y="330" width="95" height="28" rx="3" fill="#16a34a" stroke="#0f172a" stroke-width="1.5"/>
+        <text x="67" y="348" text-anchor="middle" font-size="8" font-weight="extrabold" fill="#ffffff">OVERBOARD DISCH</text>
+        <line x1="115" y1="344" x2="275" y2="344" stroke="#0284c7" stroke-width="4" class="${flowClass}"/>
+        ${svgValve3D('BW03P', 165, 344, false, 'BW03P')}
+
+        <!-- Ballast Pumps 1 & 2 -->
+        <g class="valve-node" transform="translate(215, 184)" onclick="controlBallastPump(1)">
+          <circle cx="0" cy="0" r="18" fill="${state.ballast.bp1Running ? '#22c55e' : '#94a3b8'}" stroke="#0f172a" stroke-width="2"/>
+          <text x="0" y="4" text-anchor="middle" font-size="8.5" font-weight="extrabold">BP1</text>
+        </g>
+        <g class="valve-node" transform="translate(215, 265)" onclick="controlBallastPump(2)">
+          <circle cx="0" cy="0" r="18" fill="${state.ballast.bp2Running ? '#22c55e' : '#94a3b8'}" stroke="#0f172a" stroke-width="2"/>
+          <text x="0" y="4" text-anchor="middle" font-size="8.5" font-weight="extrabold">BP2</text>
+        </g>
+
+        <!-- Ballast In & Deballast Out Headers -->
+        <line x1="233" y1="224" x2="335" y2="224" stroke="#0284c7" stroke-width="4.5" class="${flowClass}"/>
+        ${svgValve3D('BW_BAL_IN', 282, 224, false, 'BAL IN')}
+
+        <line x1="275" y1="344" x2="335" y2="285" stroke="#0284c7" stroke-width="4.5" class="${flowClass}"/>
+        ${svgValve3D('BW_DEBAL_OUT', 282, 315, false, 'DEBAL')}
+
+        <!-- Hull Outline -->
+        <polygon points="325,65 1030,65 1135,255 1030,445 325,445" fill="#f8fafc" stroke="#1e293b" stroke-width="2.5"/>
+
+        <!-- Port & Stbd Main Ballast Lines -->
+        <line x1="335" y1="150" x2="1055" y2="150" stroke="#0284c7" stroke-width="4" class="${flowClass}"/>
+        <line x1="335" y1="360" x2="1055" y2="360" stroke="#0284c7" stroke-width="4" class="${flowClass}"/>
+        <line x1="335" y1="150" x2="335" y2="360" stroke="#0284c7" stroke-width="4"/>
+        ${svgValve3D('BW20X', 335, 255, true, 'CROSS')}
+
+        <!-- WBT 6..1 Port & Stbd + Center COT Reference -->
+        ${bays.map((b, idx) => {
+          const x = 395 + idx * 96;
+          const wp = state.ballastTanks[`WBT${b}P`];
+          const ws = state.ballastTanks[`WBT${b}S`];
+          const cp = state.cargoTanks[`COT${b}P`];
+          const cs = state.cargoTanks[`COT${b}S`];
+          return `
+            <!-- Port WBT -->
+            <rect x="${x - 42}" y="72" width="84" height="58" fill="#e0f2fe" stroke="#0369a1" stroke-width="1.3"/>
+            <rect x="${x - 41}" y="${129 - wp.pct * 0.56}" width="82" height="${wp.pct * 0.56}" fill="#38bdf8" opacity="0.75"/>
+            <text x="${x}" y="90" text-anchor="middle" font-size="8" font-weight="extrabold">No.${b} WBT P</text>
+            <text x="${x}" y="106" text-anchor="middle" font-size="8.5" font-family="monospace" font-weight="bold">${wp.pct.toFixed(1)}%</text>
+            <text x="${x}" y="120" text-anchor="middle" font-size="7.5" font-family="monospace">${Math.round(wp.mt)} MT</text>
+            <line x1="${x}" y1="150" x2="${x}" y2="130" stroke="#0284c7" stroke-width="3"/>
+            ${svgValve3D(`BW${b}P`, x, 142, true)}
+
+            <!-- Center COT Live Level Reference -->
+            <rect x="${x - 42}" y="182" width="84" height="145" fill="#f1f5f9" stroke="#64748b" stroke-width="1"/>
+            <text x="${x}" y="218" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#78350f">COT ${b}P: ${cp.pct.toFixed(0)}%</text>
+            <text x="${x}" y="295" text-anchor="middle" font-size="7.5" font-weight="bold" fill="#78350f">COT ${b}S: ${cs.pct.toFixed(0)}%</text>
+
+            <!-- Stbd WBT -->
+            <rect x="${x - 42}" y="380" width="84" height="58" fill="#e0f2fe" stroke="#0369a1" stroke-width="1.3"/>
+            <rect x="${x - 41}" y="${437 - ws.pct * 0.56}" width="82" height="${ws.pct * 0.56}" fill="#38bdf8" opacity="0.75"/>
+            <text x="${x}" y="398" text-anchor="middle" font-size="8" font-weight="extrabold">No.${b} WBT S</text>
+            <text x="${x}" y="414" text-anchor="middle" font-size="8.5" font-family="monospace" font-weight="bold">${ws.pct.toFixed(1)}%</text>
+            <text x="${x}" y="428" text-anchor="middle" font-size="7.5" font-family="monospace">${Math.round(ws.mt)} MT</text>
+            <line x1="${x}" y1="360" x2="${x}" y2="380" stroke="#0284c7" stroke-width="3"/>
+            ${svgValve3D(`BW${b}S`, x, 370, true)}
+          `;
+        }).join('')}
+
+        <!-- Fore Peak Tank (FPT) & Aft Peak Tank (APT) -->
+        <rect x="975" y="195" width="75" height="120" fill="#e0f2fe" stroke="#0369a1" stroke-width="1.5"/>
+        <text x="1012" y="242" text-anchor="middle" font-size="8.5" font-weight="extrabold">FPT</text>
+        <text x="1012" y="258" text-anchor="middle" font-size="8.5" font-family="monospace" font-weight="bold">${state.ballastTanks.FPT.pct.toFixed(1)}%</text>
+        ${svgValve3D('BWFPT', 1012, 175, true)}
+
+        <rect x="275" y="458" width="110" height="44" fill="#e0f2fe" stroke="#0369a1" stroke-width="1.5"/>
+        <text x="330" y="476" text-anchor="middle" font-size="8.5" font-weight="extrabold">APT (AFT PEAK)</text>
+        <text x="330" y="492" text-anchor="middle" font-size="8.5" font-family="monospace" font-weight="bold">${state.ballastTanks.APT.pct.toFixed(1)}%</text>
+        ${svgValve3D('BWAPT', 335, 435, true)}
+      `;
+    }
+
+    function renderCargoTanksSvg() {
+      const h = state.hydro;
+      const mode = state.terminal.mode;
+      const flow = state.terminal.liveFlowMtHr;
+      document.getElementById('cargo-flow-banner').textContent =
+        `MODE: ${mode} (${mode === 'LOADING' ? 'LEFT → RIGHT' : mode === 'DISCHARGING' ? 'RIGHT → LEFT' : 'STOPPED'}) | RATE: ${flow} MT/hr | TOTAL CARGO: ${h.totalCargoMt} MT`;
+
+      const svg = document.getElementById('svg-cargo-tanks');
+      const isLoad = mode === 'LOADING' && flow > 0;
+      const isDisch = mode === 'DISCHARGING' && flow > 0;
+      // Loading: Left -> Right (flow-active); Discharging: Right -> Left (flow-reverse)
+      const headerFlowClass = isLoad ? 'flow-active' : (isDisch ? 'flow-reverse' : '');
+      const bays = [6, 5, 4, 3, 2, 1];
+
+      const man1Yellow = !state.blanks.MAN1_BLANK;
+      const man2Yellow = !state.blanks.MAN2_BLANK;
+      const man3Yellow = !state.blanks.MAN3_BLANK;
+
+      svg.innerHTML = `
+        <text x="580" y="22" text-anchor="middle" font-size="14" font-weight="extrabold" fill="#0f172a">Cargo Tanks</text>
+
+        <!-- TOP MANIFOLDS (PORTSIDE) + REMOVABLE YELLOW BLANKS -->
+        <rect x="495" y="34" width="76" height="22" fill="#94a3b8" stroke="#0f172a" stroke-width="1.3"/>
+        <text x="533" y="44" text-anchor="middle" font-size="6.5" font-weight="extrabold">MANIFOLD</text>
+        <text x="533" y="52" text-anchor="middle" font-size="6.5" font-weight="extrabold">STRIPPING LINE</text>
+        <line x1="533" y1="56" x2="533" y2="225" stroke="#475569" stroke-width="2.5"/>
+
+        <!-- Manifold 3 (Green -> Yellow when connected) -->
+        <rect x="578" y="34" width="76" height="22" fill="${man3Yellow ? '#facc15' : '#22c55e'}" stroke="#0f172a" stroke-width="1.5"/>
+        <text x="616" y="48" text-anchor="middle" font-size="6.8" font-weight="extrabold">MANIFOLD - CARGO</text>
+        <line x1="616" y1="56" x2="616" y2="225" stroke="${man3Yellow ? '#eab308' : '#16a34a'}" stroke-width="3.5" class="${headerFlowClass}"/>
+        ${svgBlankFlange('MAN3_BLANK', 616, 72, 'BLANK')}
+        ${svgValve3D('DK_MAN3_V', 616, 102, true)}
+
+        <!-- Manifold 2 (Yellow) -->
+        <rect x="661" y="34" width="76" height="22" fill="${man2Yellow ? '#facc15' : '#eab308'}" stroke="#0f172a" stroke-width="1.5"/>
+        <text x="699" y="48" text-anchor="middle" font-size="6.8" font-weight="extrabold">MANIFOLD - CARGO</text>
+        <line x1="699" y1="56" x2="699" y2="195" stroke="#eab308" stroke-width="3.5" class="${headerFlowClass}"/>
+        ${svgBlankFlange('MAN2_BLANK', 699, 72, 'BLANK')}
+        ${svgValve3D('DK_MAN2_V', 699, 102, true)}
+
+        <!-- Manifold 1 (Red -> Yellow when connected) -->
+        <rect x="744" y="34" width="76" height="22" fill="${man1Yellow ? '#facc15' : '#dc2626'}" stroke="#0f172a" stroke-width="1.5"/>
+        <text x="782" y="48" text-anchor="middle" font-size="6.8" font-weight="extrabold" fill="${man1Yellow ? '#0f172a' : '#ffffff'}">MANIFOLD - CARGO</text>
+        <line x1="782" y1="56" x2="782" y2="165" stroke="${man1Yellow ? '#eab308' : '#dc2626'}" stroke-width="3.5" class="${headerFlowClass}"/>
+        ${svgBlankFlange('MAN1_BLANK', 782, 72, 'BLANK')}
+        ${svgValve3D('DK_MAN1_V', 782, 102, true)}
+
+        <!-- LEFT SIDE: CARGO TANKS - CARGO PUMP COLOR-POINT BOXES -->
+        <rect x="16" y="151" width="96" height="26" fill="#dc2626" stroke="#0f172a" stroke-width="1.5"/>
+        <text x="64" y="162" text-anchor="middle" font-size="6.8" font-weight="extrabold" fill="#ffffff">CARGO TANKS</text>
+        <text x="64" y="171" text-anchor="middle" font-size="6.8" font-weight="extrabold" fill="#ffffff">CARGO PUMP</text>
+
+        <rect x="16" y="181" width="96" height="26" fill="#facc15" stroke="#0f172a" stroke-width="1.5"/>
+        <text x="64" y="192" text-anchor="middle" font-size="6.8" font-weight="extrabold">CARGO TANKS</text>
+        <text x="64" y="201" text-anchor="middle" font-size="6.8" font-weight="extrabold">CARGO PUMP</text>
+
+        <rect x="16" y="211" width="96" height="26" fill="#22c55e" stroke="#0f172a" stroke-width="1.5"/>
+        <text x="64" y="222" text-anchor="middle" font-size="6.8" font-weight="extrabold">CARGO TANKS</text>
+        <text x="64" y="231" text-anchor="middle" font-size="6.8" font-weight="extrabold">CARGO PUMP</text>
+
+        <!-- SHIP HULL OUTLINE -->
+        <polygon points="150,82 1005,82 1115,155 1115,375 1005,448 150,448" fill="none" stroke="#1e293b" stroke-width="2.2"/>
+        <line x1="150" y1="112" x2="1050" y2="112" stroke="#1e293b" stroke-width="1.5"/>
+        <line x1="150" y1="418" x2="1050" y2="418" stroke="#1e293b" stroke-width="1.5"/>
+        <line x1="150" y1="265" x2="1115" y2="265" stroke="#1e293b" stroke-width="1.5"/>
+
+        <!-- SLOP TANKS (PORT & STBD) -->
+        <line x1="215" y1="82" x2="215" y2="448" stroke="#1e293b" stroke-width="1.5"/>
+        <text x="182" y="198" text-anchor="middle" font-size="7.5" font-weight="extrabold">SLOP</text>
+        <text x="182" y="208" text-anchor="middle" font-size="7.5" font-weight="extrabold">TANK</text>
+        <text x="182" y="218" text-anchor="middle" font-size="7.5" font-weight="extrabold">PORT</text>
+        <text x="182" y="230" text-anchor="middle" font-size="7.5" font-family="monospace" font-weight="bold" fill="#78350f">${state.cargoTanks.SLOPP.pct.toFixed(1)}%</text>
+        ${svgValve3D('SLOPP_V', 196, 246, false)}
+
+        <text x="182" y="316" text-anchor="middle" font-size="7.5" font-weight="extrabold">SLOP</text>
+        <text x="182" y="326" text-anchor="middle" font-size="7.5" font-weight="extrabold">TANK</text>
+        <text x="182" y="336" text-anchor="middle" font-size="7.5" font-weight="extrabold">STBD</text>
+        <text x="182" y="348" text-anchor="middle" font-size="7.5" font-family="monospace" font-weight="bold" fill="#78350f">${state.cargoTanks.SLOPS.pct.toFixed(1)}%</text>
+        ${svgValve3D('SLOPS_V', 196, 286, false)}
+
+        <!-- 3 HORIZONTAL CARGO MAIN LINES (RED, YELLOW, GREEN) -->
+        <line x1="112" y1="164" x2="1030" y2="164" stroke="#991b1b" stroke-width="4" class="${headerFlowClass}"/>
+        ${svgValve3D('DK_RED_MSTR', 132, 164, false)}
+
+        <line x1="112" y1="194" x2="925" y2="194" stroke="#a16207" stroke-width="4" class="${headerFlowClass}"/>
+        ${svgValve3D('DK_YEL_MSTR', 132, 194, false)}
+
+        <line x1="112" y1="224" x2="825" y2="224" stroke="#15803d" stroke-width="4" class="${headerFlowClass}"/>
+        ${svgValve3D('DK_GRN_MSTR', 132, 224, false)}
+
+        <!-- 6 CARGO TANK BAYS (No6 -> No1) WITH VERTICAL SIGHT GLASSES -->
+        ${bays.map((b, idx) => {
+          const x0 = 215 + idx * 135;
+          const xm = x0 + 67;
+          const cp = state.cargoTanks[`COT${b}P`];
+          const cs = state.cargoTanks[`COT${b}S`];
+          const pOpen = state.valves[`COT${b}P_V`].open > 0;
+          const sOpen = state.valves[`COT${b}SB_V`].open > 0;
+
+          const pBarH = Math.max(4, (cp.pct / 100) * 68);
+          const sBarH = Math.max(4, (cs.pct / 100) * 68);
+
+          return `
+            <line x1="${x0 + 135}" y1="82" x2="${x0 + 135}" y2="448" stroke="#1e293b" stroke-width="1.3"/>
+            <text x="${xm}" y="100" text-anchor="middle" font-size="8" font-weight="bold">No${b} WBT PORT</text>
+            <text x="${xm}" y="436" text-anchor="middle" font-size="8" font-weight="bold">No${b} WBT STBD</text>
+
+            <!-- COT PORT -->
+            <text x="${xm}" y="128" text-anchor="middle" font-size="8.5" font-weight="extrabold">No${b} COT PORT</text>
+            <text x="${xm}" y="140" text-anchor="middle" font-size="8.5" font-family="monospace" font-weight="bold" fill="#78350f">${cp.pct.toFixed(1)}%</text>
+            <polyline points="${x0 + 28},164 ${x0 + 28},235 ${x0 + 75},235" fill="none" stroke="#991b1b" stroke-width="2.5" class="${(isLoad || isDisch) && pOpen ? headerFlowClass : ''}"/>
+            ${svgValve3D(`COT${b}P_V`, x0 + 62, 235, false)}
+            <circle cx="${x0 + 62}" cy="252" r="5" fill="#581c87" stroke="#0f172a"/>
+
+            <!-- Port Vertical Sight Glass -->
+            <rect x="${x0 + 114}" y="182" width="12" height="72" fill="#e2e8f0" stroke="#334155" stroke-width="1.4"/>
+            <rect x="${x0 + 115}" y="${253 - pBarH}" width="10" height="${pBarH}" fill="#92400e"/>
+
+            <!-- COT STBD -->
+            <circle cx="${x0 + 62}" cy="278" r="5" fill="#581c87" stroke="#0f172a"/>
+            <polyline points="${x0 + 28},235 ${x0 + 28},296 ${x0 + 75},296" fill="none" stroke="#991b1b" stroke-width="2.5" class="${(isLoad || isDisch) && sOpen ? headerFlowClass : ''}"/>
+            ${svgValve3D(`COT${b}SB_V`, x0 + 62, 296, false)}
+            <text x="${xm}" y="396" text-anchor="middle" font-size="8.5" font-family="monospace" font-weight="bold" fill="#78350f">${cs.pct.toFixed(1)}%</text>
+            <text x="${xm}" y="408" text-anchor="middle" font-size="8.5" font-weight="extrabold">No${b} COT STBD</text>
+
+            <!-- Stbd Vertical Sight Glass -->
+            <rect x="${x0 + 114}" y="276" width="12" height="72" fill="#e2e8f0" stroke="#334155" stroke-width="1.4"/>
+            <rect x="${x0 + 115}" y="${347 - sBarH}" width="10" height="${sBarH}" fill="#92400e"/>
+          `;
+        }).join('')}
+
+        <!-- BOTTOM DRAINING BOXES -->
+        <line x1="560" y1="365" x2="560" y2="472" stroke="#475569" stroke-width="2.5"/>
+        <rect x="515" y="472" width="90" height="24" fill="#94a3b8" stroke="#0f172a" stroke-width="1.3"/>
+        <text x="560" y="482" text-anchor="middle" font-size="6.5" font-weight="extrabold">DRAINING</text>
+        <text x="560" y="491" text-anchor="middle" font-size="6.5" font-weight="extrabold">FROM No.4 COT STBD</text>
+
+        <line x1="655" y1="365" x2="655" y2="472" stroke="#475569" stroke-width="2.5"/>
+        <rect x="610" y="472" width="90" height="24" fill="#94a3b8" stroke="#0f172a" stroke-width="1.3"/>
+        <text x="655" y="482" text-anchor="middle" font-size="6.5" font-weight="extrabold">DRAINING</text>
+        <text x="655" y="491" text-anchor="middle" font-size="6.5" font-weight="extrabold">TO No.4 COT STBD</text>
+      `;
+    }
+
+    function renderValvesF5() {
+      buildValvesF5DomOnce();
+      document.getElementById('f5-live-flow').textContent = `LIVE FLOW RATE: ${state.terminal.liveFlowMtHr.toLocaleString()} MT/hr`;
+
+      MODULATING_CONSOLE_LIST.forEach(item => {
+        const v = state.valves[item.id];
+        if (!v) return;
+        const badge = document.getElementById(`f5-badge-${item.id}`);
+        if (v.open === 0) {
+          badge.textContent = 'CLOSED (0%)';
+          badge.className = 'px-1.5 py-0.2 rounded bg-red-900 text-red-200 font-mono-tech text-[8.5px] font-bold';
+        } else if (v.open === 100) {
+          badge.textContent = 'OPEN (100%)';
+          badge.className = 'px-1.5 py-0.2 rounded bg-emerald-800 text-emerald-200 font-mono-tech text-[8.5px] font-bold';
+        } else {
+          badge.textContent = `THROTTLED (${v.open}%)`;
+          badge.className = 'px-1.5 py-0.2 rounded bg-amber-700 text-amber-100 font-mono-tech text-[8.5px] font-bold';
+        }
+
+        const wheel = document.getElementById(`f5-wheel-${item.id}`);
+        if (wheel) wheel.setAttribute('transform', `rotate(${(v.open / 100) * 360} 18 18)`);
+
+        document.getElementById(`f5-c-${item.id}`).className = `btn-3d font-extrabold text-[8.5px] py-1 rounded ${v.cmd === 'C' ? 'bg-red-600 text-white' : 'bg-red-950 text-red-200'}`;
+        document.getElementById(`f5-n-${item.id}`).className = `btn-3d font-extrabold text-[8.5px] py-1 rounded ${v.cmd === 'N' ? 'bg-slate-500 text-white' : 'bg-slate-700 text-slate-300'}`;
+        document.getElementById(`f5-o-${item.id}`).className = `btn-3d font-extrabold text-[8.5px] py-1 rounded ${v.cmd === 'O' ? 'bg-emerald-600 text-white' : 'bg-emerald-950 text-emerald-200'}`;
+
+        document.getElementById(`f5-slider-${item.id}`).value = v.open;
+        document.getElementById(`f5-pct-${item.id}`).textContent = `${v.open}%`;
+      });
+
+      RC_ISO_CONSOLE_LIST.forEach(rc => {
+        const v = state.valves[rc.id];
+        if (!v) return;
+        const isOpen = v.open > 0;
+        document.getElementById(`rc-close-${rc.id}`).className = `btn-3d py-1 rounded font-extrabold text-[8.5px] ${!isOpen ? 'bg-red-600 text-white' : 'bg-slate-300 text-slate-700'}`;
+        document.getElementById(`rc-open-${rc.id}`).className = `btn-3d py-1 rounded font-extrabold text-[8.5px] ${isOpen ? 'bg-emerald-600 text-white' : 'bg-slate-300 text-slate-700'}`;
+      });
+    }
+
+    function renderObjectivesModal() {
+      const steps = [
+        {
+          phase: 'PHASE 1: COLD-SHIP ELECTRICAL POWER-UP (MSB)',
+          tab: 'msb',
+          items: [
+            { text: 'Start Emergency Diesel Generator (EDG) and close EDG ACB (440V Emergency Bus).', done: state.msb.emcyVolt >= 400 },
+            { text: 'Start Aux Diesel Generator No. 1 (DG1) and close DG1 ACB (440V Main Bus).', done: state.msb.mainVolt >= 400 },
+            { text: 'Close 440V Main Bus Feeders (FDR 1 ECR, FDR 2 IGS, FDR 3 Cargo, FDR 4 Ballast).', done: state.msb.fdrEcr && state.msb.fdrIgs && state.msb.fdrCargo && state.msb.fdrBallast }
+          ]
+        },
+        {
+          phase: 'PHASE 2: ENGINE CONTROL ROOM AUXILIARIES (ECR)',
+          tab: 'ecr',
+          items: [
+            { text: 'Start Main SW Cooling Pump 1 (≥ 1.5 bar) & Hydraulic Power Pack 1 (≥ 100 bar).', done: state.ecr.swPress >= 1.5 && state.ecr.hydPress >= 100 },
+            { text: 'Ignite Aux Boiler No. 1 and build main steam pressure ≥ 10.0 bar for COP turbines.', done: state.ecr.steamPress >= 10.0 }
+          ]
+        },
+        {
+          phase: 'PHASE 3: INERT GAS SYSTEM BLANKETING (CCR: IGS & SYS: IG DIST)',
+          tab: 'ccr-igs',
+          items: [
+            { text: 'Select Boiler 1 Uptake, Blower 1, GI515F, start DWS Pump 1 & Flue Gas System.', done: state.flowPaths.igGenToDeck },
+            { text: 'Open Deck IG Isolation Valve (IG_ISO) & COT IG branch valves on SYS: IG DIST.', done: state.valves['IG_DECK_ISO'].open > 0 }
+          ]
+        },
+        {
+          phase: 'PHASE 4: CARGO LOADING (LEFT→RIGHT) + DEBALLASTING / DISCHARGING (RIGHT→LEFT) + BALLASTING',
+          tab: 'cargo-tanks',
+          items: [
+            { text: 'Remove Yellow Blanks on Portside Manifolds (Lines 1–3) and open Manifold & COT valves.', done: !state.blanks.MAN1_BLANK || !state.blanks.MAN2_BLANK || !state.blanks.MAN3_BLANK },
+            { text: 'Loading: Set A13.4 Terminal to LOADING & open Shore Valve while Deballasting on SYS: BALLAST.', done: state.terminal.mode === 'LOADING' && state.terminal.liveFlowMtHr > 0 },
+            { text: 'Discharging: Line up Pump Room, run No.1–3 COPs on CCR: PUMPS, and Ballast on SYS: BALLAST.', done: state.terminal.mode === 'DISCHARGING' && state.terminal.liveFlowMtHr > 0 }
+          ]
+        }
+      ];
+
+      document.getElementById('objectives-checklist').innerHTML = steps.map(group => `
+        <div class="bevel-panel-inset p-2.5 rounded bg-slate-100">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="font-extrabold text-slate-900">${group.phase}</span>
+            <button onclick="closeModal('modal-objectives'); switchTab('${group.tab}')" class="btn-3d bg-sky-700 text-white px-2 py-0.5 rounded font-bold text-[10px]">
+              GO TO ${group.tab.toUpperCase()}
+            </button>
+          </div>
+          <div class="space-y-1">
+            ${group.items.map(it => `
+              <div class="flex items-center justify-between bg-white px-2 py-1 rounded border border-slate-300">
+                <span class="text-slate-800">${it.text}</span>
+                <span class="px-2 py-0.5 rounded font-mono-tech text-[9.5px] font-extrabold ${it.done ? 'bg-emerald-700 text-white' : 'bg-amber-200 text-amber-900'}">
+                  ${it.done ? 'DONE' : 'PENDING'}
+                </span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ============================================================================
+    // 13. BOOTSTRAP & MAIN 4Hz SIMULATION LOOP
+    // ============================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      state = buildColdShipState();
+      buildCopConsoleDomOnce();
+      buildValvesF5DomOnce();
+      updateAlarmBanner();
+      renderActiveView(true);
+
+      let lastTs = performance.now();
+      setInterval(() => {
+        const now = performance.now();
+        const dt = Math.min(0.5, (now - lastTs) / 1000);
+        lastTs = now;
+        stepSimulationPhysics(dt);
+        renderActiveView(false);
+      }, 250);
+    });
+  </script>
+</body>
+</html>
